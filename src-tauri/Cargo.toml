@@ -1,0 +1,64 @@
+# OmniViz — Cargo.toml
+# ────────────────────
+# Rust backend manifest for the Tauri v2 desktop shell.
+# Includes plugins for SQLite, shell process spawning, filesystem access,
+# and dialog windows. Crypto crates handle Argon2id password hashing.
+# System detection via sysinfo. HTTP client for llama-server communication.
+
+[package]
+name = "omniviz"
+version = "0.1.0"
+description = "OmniViz — Visual, interactive teaching studio for DSA, NLP, and AI"
+authors = ["Ram"]
+edition = "2024"
+
+[lib]
+name = "omniviz_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# --- Tauri Core & Plugins ---
+tauri = { version = "2", features = ["devtools"] }
+tauri-plugin-sql = { version = "2", features = ["sqlite"] }
+tauri-plugin-shell = "2"
+tauri-plugin-fs = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+
+# --- Serialization ---
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# --- Identity & Crypto ---
+uuid = { version = "1", features = ["v4"] }
+argon2 = "0.5"
+rand = "0.8"
+
+# --- Date/Time ---
+chrono = { version = "0.4", features = ["serde"] }
+
+# --- Secure Credential Storage ---
+keyring = "3"
+
+# --- Async Runtime ---
+tokio = { version = "1", features = ["full"] }
+
+# --- HTTP Client (for llama-server & Cloud API) ---
+reqwest = { version = "0.12", features = ["json", "stream"] }
+
+# --- Hashing (SHA-256 for download verification) ---
+sha2 = "0.10"
+
+# --- System Information Detection ---
+sysinfo = "0.31"
+
+# Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true

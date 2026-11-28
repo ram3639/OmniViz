@@ -1,0 +1,48 @@
+# OmniViz .gitignore
+# ──────────────────
+# Excludes build artifacts, dependencies, local data, and sensitive files.
+
+# === Node / Frontend ===
+node_modules/
+dist/
+.vite/
+
+# === Rust / Tauri ===
+src-tauri/target/
+src-tauri/WixTools/
+src-tauri/gen/
+
+# === IDE ===
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# === OS ===
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# === Local Data (never commit user databases or AI models) ===
+*.db
+*.db-wal
+*.db-shm
+*.gguf
+runtimes/
+
+# === Secrets ===
+.env
+.env.local
+*.pem
+*.key
+
+# === Build Outputs ===
+*.exe
+*.msi
+*.nsis
+!src-tauri/icons/
+
+# === Logs ===
+*.log
+npm-debug.log*
