@@ -15,71 +15,24 @@
  * Authenticated pages are wrapped in AppShell (sidebar + header layout).
  */
 
-import { BrowserRouter, Routes, Route, Navigate, useParams, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import LoginPage from './components/auth/LoginPage';
 import RegisterPage from './components/auth/RegisterPage';
 import AuthGuard from './components/auth/AuthGuard';
 import AppShell from './components/layout/AppShell';
 import DashboardPage from './components/dashboard/DashboardPage';
+import { ModulePage as ModulePageInner } from './components/learn';
 import './styles/globals.css';
 
-// ── Placeholder pages (will be replaced with real implementations in Phase 0B–0D) ──
-
 /**
- * ModulePage — placeholder for the per-module learning view.
- * Will contain 3-tab switcher: Animate & Sim, Practice IDE, Mastery Check.
+ * ModulePageRoute — extracts the :id param and renders the real ModulePage
+ * wrapped in AppShell layout.
  */
-function ModulePage() {
+function ModulePageRoute() {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
-
   return (
     <AppShell>
-      <div style={{ padding: '32px' }}>
-        <button
-          onClick={() => navigate('/')}
-          style={{
-            background: 'var(--bg-tertiary)',
-            border: '1px solid var(--border-primary)',
-            borderRadius: 'var(--radius-sm)',
-            color: 'var(--text-secondary)',
-            padding: '6px 14px',
-            cursor: 'pointer',
-            fontSize: '0.85rem',
-            fontFamily: 'var(--font-sans)',
-            marginBottom: '20px',
-          }}
-        >
-          ← Back to Dashboard
-        </button>
-        <h1 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '12px' }}>
-          📘 Module: {id}
-        </h1>
-        <p style={{ color: 'var(--text-secondary)' }}>
-          Module learning view coming in Phase 0B (Tasks 17–28).
-        </p>
-        <div style={{
-          marginTop: '24px',
-          display: 'flex',
-          gap: '8px',
-        }}>
-          {(['Animate & Sim', 'Practice IDE', 'Mastery Check'] as const).map((tab) => (
-            <span
-              key={tab}
-              style={{
-                padding: '8px 16px',
-                background: 'var(--bg-tertiary)',
-                border: '1px solid var(--border-primary)',
-                borderRadius: 'var(--radius-sm)',
-                color: 'var(--text-tertiary)',
-                fontSize: '0.85rem',
-              }}
-            >
-              {tab}
-            </span>
-          ))}
-        </div>
-      </div>
+      <ModulePageInner moduleId={id ?? ''} />
     </AppShell>
   );
 }
@@ -174,7 +127,7 @@ function App() {
           path="/module/:id"
           element={
             <AuthGuard>
-              <ModulePage />
+              <ModulePageRoute />
             </AuthGuard>
           }
         />
