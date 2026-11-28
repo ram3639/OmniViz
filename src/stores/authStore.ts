@@ -2,28 +2,39 @@
  * src/stores/authStore.ts
  * ───────────────────────
  * Zustand store managing authentication state.
- * Tracks the current user session, login/logout actions,
- * and session token persistence. Exposes role-checking helpers
- * (isAdmin, isFaculty, isStudent) for conditional UI rendering.
+ * Handles login/logout via Tauri commands, persists session token
+ * in memory, and provides role-checking helpers for conditional UI.
  */
 
 import { create } from 'zustand';
-import type { UserResponse } from '../lib/tauriApi';
+import { invoke } from '@tauri-apps/api/core';
+
+export interface UserResponse {
+  id: string;
+  full_name: string;
+  email: string;
+  role: 'admin' | 'faculty' | 'student';
+  is_active: boolean;
+}
+
+interface LoginResponse {
+  user: UserResponse;
+  session_token: string;
+}
 
 interface AuthState {
-  /** Currently authenticated user, or null */
   user: UserResponse | null;
-  /** Active session token */
   sessionToken: string | null;
-  /** Whether authentication is being checked */
   isLoading: boolean;
+  error: string | null;
 
-  // Actions
-  setUser: (user: UserResponse, token: string) => void;
-  clearUser: () => void;
+  login: (email: string, password: string) => Promise<void>;
+  registerStudent: (fullName: string, regNo: string, email: string, password: string) => Promise<void>;
+  registerFaculty: (fullName: string, email: string, password: string, facultyCode: string) => Promise<void>;
+  logout: () => Promise<void>;
+  clearError: () => void;
   setLoading: (loading: boolean) => void;
 
-  // Computed helpers
   isAdmin: () => boolean;
   isFaculty: () => boolean;
   isStudent: () => boolean;
@@ -33,10 +44,64 @@ interface AuthState {
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   sessionToken: null,
-  isLoading: true,
+  isLoading: false,
+  error: null,
 
-  setUser: (user, token) => set({ user, sessionToken: token, isLoading: false }),
-  clearUser: () => set({ user: null, sessionToken: null, isLoading: false }),
+  login: async (email, password) => {
+    set({ isLoading: true, error: null });
+    try {
+      const response = await invoke<LoginResponse>('login', { email, password });
+      set({
+        user: response.user,
+        sessionToken: response.session_token,
+        isLoading: false,
+        error: null,
+      });
+    } catch (err) {
+      set({ isLoading: false, error: String(err) });
+      throw err;
+    }
+  },
+
+  registerStudent: async (fullName, regNo, email, password) => {
+    set({ isLoading: true, error: null });
+    try {
+      await invoke<UserResponse>('register_student', {
+        fullName, regNo, email, password,
+      });
+      set({ isLoading: false, error: null });
+    } catch (err) {
+      set({ isLoading: false, error: String(err) });
+      throw err;
+    }
+  },
+
+  registerFaculty: async (fullName, email, password, facultyCode) => {
+    set({ isLoading: true, error: null });
+    try {
+      await invoke<UserResponse>('register_faculty', {
+        fullName, email, password, facultyCode,
+      });
+      set({ isLoading: false, error: null });
+    } catch (err) {
+      set({ isLoading: false, error: String(err) });
+      throw err;
+    }
+  },
+
+  logout: async () => {
+    const token = get().sessionToken;
+    if (token) {
+      try {
+        await invoke('logout', { sessionToken: token });
+      } catch {
+        // Ignore logout errors — clear local state regardless
+      }
+    }
+    set({ user: null, sessionToken: null, error: null });
+  },
+
+  clearError: () => set({ error: null }),
   setLoading: (loading) => set({ isLoading: loading }),
 
   isAdmin: () => get().user?.role === 'admin',

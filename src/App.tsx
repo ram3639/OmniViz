@@ -6,206 +6,150 @@
  *   /login          → LoginPage (public)
  *   /register       → RegisterPage (public, student + faculty tabs)
  *   /                → DashboardPage (protected, requires auth)
- *   /module/:id      → ModulePage (protected)
- *   /studio          → CustomAlgoStudio (protected)
- *   /quiz            → QuizGenerator (protected)
- *   /admin           → AdminPanel (protected, admin-only)
+ *   /module/:id      → ModulePage placeholder (protected)
+ *   /studio          → CustomAlgoStudio placeholder (protected)
+ *   /quiz            → QuizGenerator placeholder (protected)
+ *   /admin           → AdminPanel placeholder (protected, admin-only)
  *
  * Wraps protected routes with AuthGuard that redirects to /login.
+ * Authenticated pages are wrapped in AppShell (sidebar + header layout).
  */
 
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { useAuthStore } from './stores/authStore';
+import { BrowserRouter, Routes, Route, Navigate, useParams, useNavigate } from 'react-router-dom';
+import LoginPage from './components/auth/LoginPage';
+import RegisterPage from './components/auth/RegisterPage';
+import AuthGuard from './components/auth/AuthGuard';
+import AppShell from './components/layout/AppShell';
+import DashboardPage from './components/dashboard/DashboardPage';
 import './styles/globals.css';
 
-// ── Placeholder Components (will be replaced with real implementations) ──
+// ── Placeholder pages (will be replaced with real implementations in Phase 0B–0D) ──
 
-function LoginPage() {
-  const setUser = useAuthStore((s) => s.setUser);
-
-  const handleDemoLogin = () => {
-    // Temporary: bypass auth for development
-    setUser(
-      {
-        id: '00000000-0000-0000-0000-000000000001',
-        full_name: 'OmniViz Admin',
-        email: 'admin@omniviz.local',
-        role: 'admin',
-        is_active: true,
-      },
-      'demo-token'
-    );
-  };
+/**
+ * ModulePage — placeholder for the per-module learning view.
+ * Will contain 3-tab switcher: Animate & Sim, Practice IDE, Mastery Check.
+ */
+function ModulePage() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
 
   return (
-    <div style={{
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      height: '100vh',
-      gap: '24px',
-    }}>
-      <h1 style={{ fontSize: '2.5rem', fontWeight: 700 }}>🧊 OmniViz</h1>
-      <p style={{ color: 'var(--text-secondary)' }}>
-        Visual Teaching Studio for DSA, NLP & AI
-      </p>
-      <button
-        onClick={handleDemoLogin}
-        style={{
-          padding: '12px 32px',
-          background: 'var(--accent-primary)',
-          color: 'var(--text-inverse)',
-          border: 'none',
-          borderRadius: 'var(--radius-md)',
-          fontSize: '1rem',
-          fontWeight: 600,
-          cursor: 'pointer',
-        }}
-      >
-        Login as Admin (Demo)
-      </button>
-      <p style={{ color: 'var(--text-tertiary)', fontSize: '0.85rem' }}>
-        Full auth UI coming in next iteration
-      </p>
-    </div>
-  );
-}
-
-function DashboardPage() {
-  const user = useAuthStore((s) => s.user);
-  const clearUser = useAuthStore((s) => s.clearUser);
-
-  return (
-    <div style={{ padding: '32px' }}>
-      <div style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: '32px',
-      }}>
-        <div>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: 700 }}>
-            Welcome, {user?.full_name} 👋
-          </h1>
-          <p style={{ color: 'var(--text-secondary)', marginTop: '4px' }}>
-            Role: {user?.role?.toUpperCase()} · {user?.email}
-          </p>
-        </div>
+    <AppShell>
+      <div style={{ padding: '32px' }}>
         <button
-          onClick={clearUser}
+          onClick={() => navigate('/')}
           style={{
-            padding: '8px 20px',
             background: 'var(--bg-tertiary)',
-            color: 'var(--text-primary)',
             border: '1px solid var(--border-primary)',
-            borderRadius: 'var(--radius-md)',
+            borderRadius: 'var(--radius-sm)',
+            color: 'var(--text-secondary)',
+            padding: '6px 14px',
             cursor: 'pointer',
+            fontSize: '0.85rem',
+            fontFamily: 'var(--font-sans)',
+            marginBottom: '20px',
           }}
         >
-          Logout
+          ← Back to Dashboard
         </button>
-      </div>
-
-      {/* Subject Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '20px' }}>
-        {(['DSA', 'NLP', 'AI'] as const).map((subject) => (
-          <div
-            key={subject}
-            style={{
-              background: 'var(--bg-secondary)',
-              border: '1px solid var(--border-primary)',
-              borderRadius: 'var(--radius-lg)',
-              padding: '24px',
-              cursor: 'pointer',
-              transition: 'border-color 0.2s',
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'var(--accent-primary)')}
-            onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'var(--border-primary)')}
-          >
-            <h2 style={{ fontSize: '1.25rem', fontWeight: 600, marginBottom: '8px' }}>
-              {subject === 'DSA' && '📦'} {subject === 'NLP' && '📝'} {subject === 'AI' && '🤖'}{' '}
-              {subject === 'DSA' ? 'Data Structures & Algorithms' :
-               subject === 'NLP' ? 'Natural Language Processing' :
-               'Artificial Intelligence'}
-            </h2>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '16px' }}>
-              {subject === 'DSA' ? 'Arrays, Trees, Graphs, Sorting, DP' :
-               subject === 'NLP' ? 'Tokenization, Embeddings, Attention, Transformers' :
-               'Search, Gradient Descent, Neural Networks, RL'}
-            </p>
-            {/* Mastery Meter Placeholder */}
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
-            }}>
-              <div style={{
-                width: '48px',
-                height: '48px',
-                borderRadius: '50%',
-                border: '3px dashed var(--text-tertiary)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '0.75rem',
+        <h1 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '12px' }}>
+          📘 Module: {id}
+        </h1>
+        <p style={{ color: 'var(--text-secondary)' }}>
+          Module learning view coming in Phase 0B (Tasks 17–28).
+        </p>
+        <div style={{
+          marginTop: '24px',
+          display: 'flex',
+          gap: '8px',
+        }}>
+          {(['Animate & Sim', 'Practice IDE', 'Mastery Check'] as const).map((tab) => (
+            <span
+              key={tab}
+              style={{
+                padding: '8px 16px',
+                background: 'var(--bg-tertiary)',
+                border: '1px solid var(--border-primary)',
+                borderRadius: 'var(--radius-sm)',
                 color: 'var(--text-tertiary)',
-              }}>
-                0%
-              </div>
-              <div>
-                <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                  70% Core Mastery
-                </p>
-                <p style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)' }}>
-                  0 / 0 modules mastered
-                </p>
-              </div>
-            </div>
-          </div>
-        ))}
+                fontSize: '0.85rem',
+              }}
+            >
+              {tab}
+            </span>
+          ))}
+        </div>
       </div>
-
-      {/* Quick Actions */}
-      <div style={{
-        marginTop: '32px',
-        display: 'flex',
-        gap: '16px',
-      }}>
-        <button style={{
-          padding: '12px 24px',
-          background: 'var(--bg-tertiary)',
-          color: 'var(--text-primary)',
-          border: '1px solid var(--border-primary)',
-          borderRadius: 'var(--radius-md)',
-          cursor: 'pointer',
-          fontSize: '0.9rem',
-        }}>
-          🔬 Custom Algorithm Studio
-        </button>
-        <button style={{
-          padding: '12px 24px',
-          background: 'var(--bg-tertiary)',
-          color: 'var(--text-primary)',
-          border: '1px solid var(--border-primary)',
-          borderRadius: 'var(--radius-md)',
-          cursor: 'pointer',
-          fontSize: '0.9rem',
-        }}>
-          📄 Quiz Generator
-        </button>
-      </div>
-    </div>
+    </AppShell>
   );
 }
 
-/** Auth guard wrapper — redirects to /login if not authenticated */
-function AuthGuard({ children }: { children: React.ReactNode }) {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  if (!isAuthenticated()) {
-    return <Navigate to="/login" replace />;
-  }
-  return <>{children}</>;
+/**
+ * CustomAlgoStudioPage — placeholder for the Custom Algorithm Studio.
+ * Will feature split-pane code editor + live VizCanvas.
+ */
+function CustomAlgoStudioPage() {
+  return (
+    <AppShell>
+      <div style={{ padding: '32px' }}>
+        <h1 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '12px' }}>
+          🔬 Custom Algorithm Studio
+        </h1>
+        <p style={{ color: 'var(--text-secondary)' }}>
+          Write your own algorithms and visualize them live. Coming in Phase 0C (Task 35).
+        </p>
+      </div>
+    </AppShell>
+  );
+}
+
+/**
+ * QuizGeneratorPage — placeholder for the Quiz Generator.
+ * Will support PDF/DOCX/PPTX upload and AI-generated quizzes.
+ */
+function QuizGeneratorPage() {
+  return (
+    <AppShell>
+      <div style={{ padding: '32px' }}>
+        <h1 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '12px' }}>
+          📄 Quiz Generator
+        </h1>
+        <p style={{ color: 'var(--text-secondary)' }}>
+          Upload documents or pick a topic to generate practice quizzes. Coming in Phase 0C (Task 33).
+        </p>
+      </div>
+    </AppShell>
+  );
+}
+
+/**
+ * AdminPanelPage — placeholder for the Admin Panel.
+ * Will contain user management, config, model hub, backup/restore.
+ */
+function AdminPanelPage() {
+  return (
+    <AppShell>
+      <div style={{ padding: '32px' }}>
+        <h1 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '12px' }}>
+          ⚙️ Admin Panel
+        </h1>
+        <p style={{ color: 'var(--text-secondary)' }}>
+          User management, configuration, and system tools. Coming in Phase 0D (Task 46).
+        </p>
+      </div>
+    </AppShell>
+  );
+}
+
+/**
+ * WrappedDashboard — Dashboard wrapped in AppShell layout.
+ */
+function WrappedDashboard() {
+  return (
+    <AppShell>
+      <DashboardPage />
+    </AppShell>
+  );
 }
 
 function App() {
@@ -214,13 +158,50 @@ function App() {
       <Routes>
         {/* Public routes */}
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
 
         {/* Protected routes */}
         <Route
           path="/"
           element={
             <AuthGuard>
-              <DashboardPage />
+              <WrappedDashboard />
+            </AuthGuard>
+          }
+        />
+
+        <Route
+          path="/module/:id"
+          element={
+            <AuthGuard>
+              <ModulePage />
+            </AuthGuard>
+          }
+        />
+
+        <Route
+          path="/studio"
+          element={
+            <AuthGuard>
+              <CustomAlgoStudioPage />
+            </AuthGuard>
+          }
+        />
+
+        <Route
+          path="/quiz"
+          element={
+            <AuthGuard>
+              <QuizGeneratorPage />
+            </AuthGuard>
+          }
+        />
+
+        <Route
+          path="/admin"
+          element={
+            <AuthGuard requiredRole="admin">
+              <AdminPanelPage />
             </AuthGuard>
           }
         />
