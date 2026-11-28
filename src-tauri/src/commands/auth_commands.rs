@@ -8,13 +8,15 @@
 //!   - get_current_user(session_token) → { user }
 //!
 //! All passwords verified via Argon2id. Sessions managed via SessionStore
-//! injected as Tauri managed state. Database access via tauri-plugin-sql.
+//! injected as Tauri managed state. Database access via AppDb (sqlx::SqlitePool).
 
-use crate::auth::argon2_hash::hash_password;
+use crate::auth::argon2_hash::{hash_password, verify_password};
 use crate::auth::session::SessionStore;
+use crate::db::AppDb;
 use serde::{Deserialize, Serialize};
 use tauri::State;
 
+/// User data returned to the frontend (never includes password_hash).
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct UserResponse {
     pub id: String,
@@ -24,57 +26,77 @@ pub struct UserResponse {
     pub is_active: bool,
 }
 
+/// Login response containing user data and session token.
 #[derive(Debug, Serialize, Deserialize)]
 pub struct LoginResponse {
     pub user: UserResponse,
     pub session_token: String,
 }
 
-/// Helper: get the SQLite pool from DbInstances.
-/// NOTE: Actual DB integration will use frontend-driven SQL plugin JS API.
-/// This placeholder exists for future direct Rust-side DB access.
-#[allow(dead_code)]
-async fn get_db_placeholder() -> Result<String, String> {
-    // For now, return error — the actual DB integration requires
-    // the frontend to open the connection first via the SQL plugin JS API
-    Err("DB access pattern will use frontend-driven SQL plugin".to_string())
+/// Internal struct for reading user rows from SQLite.
+#[derive(Debug, sqlx::FromRow)]
+struct UserRow {
+    id: String,
+    full_name: String,
+    email: String,
+    password_hash: String,
+    role: String,
+    is_active: i32,
+}
+
+impl UserRow {
+    fn to_response(&self) -> UserResponse {
+        UserResponse {
+            id: self.id.clone(),
+            full_name: self.full_name.clone(),
+            email: self.email.clone(),
+            role: self.role.clone(),
+            is_active: self.is_active != 0,
+        }
+    }
+}
+
+/// Helper: get the AppDb pool reference.
+fn get_pool<'a>(db: &'a State<'a, AppDb>) -> &'a sqlx::SqlitePool {
+    &db.pool
 }
 
 #[tauri::command]
 pub async fn login(
     email: String,
     password: String,
+    db: State<'_, AppDb>,
     session_store: State<'_, SessionStore>,
 ) -> Result<LoginResponse, String> {
-    // ── Hardcoded demo login for P0 development ──
-    // This will be replaced with actual SQLite queries in the next iteration.
-    // For now, validate against the known demo accounts.
-    let demo_accounts = vec![
-        ("admin@omniviz.local", "admin123", "00000000-0000-0000-0000-000000000001", "OmniViz Admin", "admin"),
-        ("faculty.demo@omniviz.local", "faculty123", "00000000-0000-0000-0000-000000000002", "Demo Faculty", "faculty"),
-        ("student.demo@omniviz.local", "student123", "00000000-0000-0000-0000-000000000003", "Demo Student", "student"),
-    ];
+    let pool = get_pool(&db);
 
-    for (acc_email, acc_password, acc_id, acc_name, acc_role) in &demo_accounts {
-        if email == *acc_email && password == *acc_password {
-            let user = UserResponse {
-                id: acc_id.to_string(),
-                full_name: acc_name.to_string(),
-                email: acc_email.to_string(),
-                role: acc_role.to_string(),
-                is_active: true,
-            };
+    // Look up user by email
+    let user: UserRow = sqlx::query_as(
+        "SELECT id, full_name, email, password_hash, role, is_active FROM users WHERE email = ?"
+    )
+        .bind(&email)
+        .fetch_optional(pool)
+        .await
+        .map_err(|e| format!("Database error: {}", e))?
+        .ok_or_else(|| "Invalid email or password".to_string())?;
 
-            let token = session_store.create_session(&user.id);
-
-            return Ok(LoginResponse {
-                user,
-                session_token: token,
-            });
-        }
+    // Check if account is active
+    if user.is_active == 0 {
+        return Err("Account is deactivated. Contact your administrator.".to_string());
     }
 
-    Err("Invalid email or password".to_string())
+    // Verify password against stored Argon2id hash
+    if !verify_password(&password, &user.password_hash) {
+        return Err("Invalid email or password".to_string());
+    }
+
+    // Create session token
+    let token = session_store.create_session(&user.id);
+
+    Ok(LoginResponse {
+        user: user.to_response(),
+        session_token: token,
+    })
 }
 
 #[tauri::command]
@@ -83,6 +105,7 @@ pub async fn register_student(
     reg_no: String,
     email: String,
     password: String,
+    db: State<'_, AppDb>,
 ) -> Result<UserResponse, String> {
     // Validate inputs
     if full_name.trim().is_empty() {
@@ -95,11 +118,40 @@ pub async fn register_student(
         return Err("Password must be at least 6 characters".to_string());
     }
 
-    let _password_hash = hash_password(&password)?;
-    let id = uuid::Uuid::new_v4().to_string();
+    let pool = get_pool(&db);
 
-    // TODO: Insert into SQLite users table
-    // For now, return the created user response
+    // Check email uniqueness
+    let existing: Option<(String,)> = sqlx::query_as(
+        "SELECT id FROM users WHERE email = ?"
+    )
+        .bind(&email)
+        .fetch_optional(pool)
+        .await
+        .map_err(|e| format!("Database error: {}", e))?;
+
+    if existing.is_some() {
+        return Err("An account with this email already exists".to_string());
+    }
+
+    // Hash password and insert
+    let password_hash = hash_password(&password)?;
+    let id = uuid::Uuid::new_v4().to_string();
+    let now = chrono::Utc::now().to_rfc3339();
+
+    sqlx::query(
+        "INSERT INTO users (id, reg_no, full_name, email, password_hash, role, is_immutable, is_demo, is_active, created_at) \
+         VALUES (?, ?, ?, ?, ?, 'student', 0, 0, 1, ?)"
+    )
+        .bind(&id)
+        .bind(&reg_no)
+        .bind(&full_name)
+        .bind(&email)
+        .bind(&password_hash)
+        .bind(&now)
+        .execute(pool)
+        .await
+        .map_err(|e| format!("Failed to create account: {}", e))?;
+
     Ok(UserResponse {
         id,
         full_name,
@@ -115,14 +167,9 @@ pub async fn register_faculty(
     email: String,
     password: String,
     faculty_code: String,
+    db: State<'_, AppDb>,
 ) -> Result<UserResponse, String> {
-    // Validate faculty registration code
-    // TODO: Check against app_config table
-    let valid_code = "OMNIVIZ-FACULTY-2026";
-    if faculty_code != valid_code {
-        return Err("Invalid faculty registration code".to_string());
-    }
-
+    // Validate inputs
     if full_name.trim().is_empty() {
         return Err("Full name is required".to_string());
     }
@@ -133,8 +180,54 @@ pub async fn register_faculty(
         return Err("Password must be at least 6 characters".to_string());
     }
 
-    let _password_hash = hash_password(&password)?;
+    let pool = get_pool(&db);
+
+    // Validate faculty registration code from app_config
+    let config_row: Option<(String,)> = sqlx::query_as(
+        "SELECT value FROM app_config WHERE key = 'faculty_reg_code'"
+    )
+        .fetch_optional(pool)
+        .await
+        .map_err(|e| format!("Database error: {}", e))?;
+
+    let valid_code = config_row
+        .map(|r| r.0)
+        .unwrap_or_else(|| "OMNIVIZ-FACULTY-2026".to_string());
+
+    if faculty_code != valid_code {
+        return Err("Invalid faculty registration code".to_string());
+    }
+
+    // Check email uniqueness
+    let existing: Option<(String,)> = sqlx::query_as(
+        "SELECT id FROM users WHERE email = ?"
+    )
+        .bind(&email)
+        .fetch_optional(pool)
+        .await
+        .map_err(|e| format!("Database error: {}", e))?;
+
+    if existing.is_some() {
+        return Err("An account with this email already exists".to_string());
+    }
+
+    // Hash password and insert
+    let password_hash = hash_password(&password)?;
     let id = uuid::Uuid::new_v4().to_string();
+    let now = chrono::Utc::now().to_rfc3339();
+
+    sqlx::query(
+        "INSERT INTO users (id, full_name, email, password_hash, role, is_immutable, is_demo, is_active, created_at) \
+         VALUES (?, ?, ?, ?, 'faculty', 0, 0, 1, ?)"
+    )
+        .bind(&id)
+        .bind(&full_name)
+        .bind(&email)
+        .bind(&password_hash)
+        .bind(&now)
+        .execute(pool)
+        .await
+        .map_err(|e| format!("Failed to create account: {}", e))?;
 
     Ok(UserResponse {
         id,
@@ -156,31 +249,23 @@ pub async fn logout(
 #[tauri::command]
 pub async fn get_current_user(
     session_token: String,
+    db: State<'_, AppDb>,
     session_store: State<'_, SessionStore>,
 ) -> Result<UserResponse, String> {
     let user_id = session_store
         .validate_session(&session_token)
         .ok_or_else(|| "Invalid or expired session".to_string())?;
 
-    // ── Demo user lookup ──
-    // TODO: Replace with SQLite query
-    let demo_accounts = vec![
-        ("00000000-0000-0000-0000-000000000001", "OmniViz Admin", "admin@omniviz.local", "admin"),
-        ("00000000-0000-0000-0000-000000000002", "Demo Faculty", "faculty.demo@omniviz.local", "faculty"),
-        ("00000000-0000-0000-0000-000000000003", "Demo Student", "student.demo@omniviz.local", "student"),
-    ];
+    let pool = get_pool(&db);
 
-    for (acc_id, acc_name, acc_email, acc_role) in &demo_accounts {
-        if user_id == *acc_id {
-            return Ok(UserResponse {
-                id: acc_id.to_string(),
-                full_name: acc_name.to_string(),
-                email: acc_email.to_string(),
-                role: acc_role.to_string(),
-                is_active: true,
-            });
-        }
-    }
+    let user: UserRow = sqlx::query_as(
+        "SELECT id, full_name, email, password_hash, role, is_active FROM users WHERE id = ?"
+    )
+        .bind(&user_id)
+        .fetch_optional(pool)
+        .await
+        .map_err(|e| format!("Database error: {}", e))?
+        .ok_or_else(|| "User not found".to_string())?;
 
-    Err("User not found".to_string())
+    Ok(user.to_response())
 }

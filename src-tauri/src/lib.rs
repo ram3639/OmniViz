@@ -3,8 +3,8 @@
 //! OmniViz Tauri application builder.
 //! Registers all plugins (SQL/SQLite, Shell, Filesystem, Dialog) and
 //! mounts all custom IPC command handlers from the `commands` module.
-//! On startup: initializes SQLite, runs migrations, seeds demo accounts,
-//! and injects the SessionStore into Tauri managed state.
+//! On startup: initializes SQLite via `db::init_db()`, runs migrations,
+//! seeds demo accounts, and injects `AppDb` + `SessionStore` into Tauri state.
 
 mod auth;
 mod commands;
@@ -18,30 +18,7 @@ use commands::{
     auth_commands, progress_commands, sandbox_commands,
     ai_commands, algo_commands, notes_commands, admin_commands,
 };
-use std::sync::Arc;
 use tauri::Manager;
-use tokio::sync::Mutex as TokioMutex;
-
-/// Shared application database handle (SQLite connection path)
-pub struct AppDb {
-    pub path: String,
-}
-
-/// Initialize the SQLite database: create file, run migrations, seed data.
-async fn init_database(app_data_dir: std::path::PathBuf) -> Result<String, String> {
-    // Ensure the app data directory exists
-    std::fs::create_dir_all(&app_data_dir)
-        .map_err(|e| format!("Failed to create app data dir: {}", e))?;
-
-    let db_path = app_data_dir.join("omniviz.db");
-    let db_path_str = db_path.to_string_lossy().to_string();
-
-    // Open/create the database using rusqlite-compatible approach via tauri-plugin-sql
-    // For now, we use a direct SQLite connection for migrations
-    let db_url = format!("sqlite:{}", db_path_str);
-
-    Ok(db_url)
-}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -119,13 +96,17 @@ pub fn run() {
                     .app_data_dir()
                     .expect("Failed to get app data dir");
 
-                std::fs::create_dir_all(&app_data).ok();
-
-                let db_path = app_data.join("omniviz.db");
-                let db_url = format!("sqlite:{}", db_path.to_string_lossy());
-
-                println!("[OmniViz] Database path: {}", db_path.display());
-                println!("[OmniViz] App initialized successfully");
+                match db::init_db(app_data).await {
+                    Ok(app_db) => {
+                        // Inject the database pool as Tauri managed state
+                        app_handle.manage(app_db);
+                        println!("[OmniViz] AppDb registered as managed state");
+                    }
+                    Err(e) => {
+                        eprintln!("[OmniViz] FATAL: Database initialization failed: {}", e);
+                        // App will still run but DB commands will fail gracefully
+                    }
+                }
             });
 
             Ok(())
