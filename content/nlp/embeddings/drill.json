@@ -1,0 +1,150 @@
+/**
+ * drill.json — Word Embeddings Module ("Embedding Nightclub")
+ *
+ * 4 Python coding drills covering one-hot encoding, cosine similarity,
+ * word analogy solving, and nearest neighbor finding.
+ * Each drill has starter code, progressive hints, solution, and test cases.
+ * Comedy concept: Words are partygoers finding their vibe in vector space.
+ */
+[
+  {
+    "id": "embed-drill-01-onehot",
+    "title": "One-Hot Encoding: Making Awkward Name Tags 📛",
+    "description": "Every word at the Embedding Nightclub needs a name tag before it can enter. Your job: build a one-hot encoder! Given a vocabulary (list of unique words), create a function that returns the one-hot vector for any word. Each vector should be a list of 0s with a single 1 at the word's index position.\n\nFor example, if the vocabulary is ['king', 'queen', 'cat'], then:\n- 'king'  → [1, 0, 0]\n- 'queen' → [0, 1, 0]\n- 'cat'   → [0, 0, 1]\n\nIf the word isn't in the vocabulary, raise a ValueError (no gatecrashers allowed!).",
+    "language": "python",
+    "starterCode": "def one_hot_encode(vocab: list[str], word: str) -> list[int]:\n    \"\"\"\n    Create a one-hot encoded vector for the given word.\n    \n    Args:\n        vocab: List of unique words (the guest list)\n        word: The word to encode (the partygoer)\n    \n    Returns:\n        A list of integers (0s and 1s) of length len(vocab)\n    \n    Raises:\n        ValueError: If the word is not in the vocabulary\n    \"\"\"\n    # TODO: Build the one-hot vector\n    # Hint: Start with all zeros, then set the right position to 1\n    pass\n\n\ndef one_hot_decode(vocab: list[str], vector: list[int]) -> str:\n    \"\"\"\n    Decode a one-hot vector back to the original word.\n    \n    Args:\n        vocab: List of unique words\n        vector: A one-hot encoded vector\n    \n    Returns:\n        The decoded word\n    \"\"\"\n    # TODO: Find which position has the 1 and return that word\n    pass",
+    "solution": "def one_hot_encode(vocab: list[str], word: str) -> list[int]:\n    \"\"\"\n    Create a one-hot encoded vector for the given word.\n    \"\"\"\n    if word not in vocab:\n        raise ValueError(f\"'{word}' is not on the guest list (vocabulary)!\")\n    \n    vector = [0] * len(vocab)\n    vector[vocab.index(word)] = 1\n    return vector\n\n\ndef one_hot_decode(vocab: list[str], vector: list[int]) -> str:\n    \"\"\"\n    Decode a one-hot vector back to the original word.\n    \"\"\"\n    index = vector.index(1)\n    return vocab[index]",
+    "hints": [
+      "🎵 Hint 1: Start by checking if the word is in the vocab. If not, raise a ValueError — no gatecrashers!",
+      "🎵 Hint 2: Create a list of zeros with length equal to the vocabulary size: [0] * len(vocab)",
+      "🎵 Hint 3: Use vocab.index(word) to find the position, then set that position to 1",
+      "🎵 Hint 4: For decoding, use vector.index(1) to find the position of the 1, then return vocab[that_index]"
+    ],
+    "testCases": [
+      {
+        "input": "one_hot_encode(['king', 'queen', 'cat', 'dog'], 'queen')",
+        "expected": "[0, 1, 0, 0]"
+      },
+      {
+        "input": "one_hot_encode(['king', 'queen', 'cat', 'dog'], 'king')",
+        "expected": "[1, 0, 0, 0]"
+      },
+      {
+        "input": "one_hot_encode(['king', 'queen', 'cat', 'dog'], 'dog')",
+        "expected": "[0, 0, 0, 1]"
+      },
+      {
+        "input": "one_hot_decode(['king', 'queen', 'cat', 'dog'], [0, 0, 1, 0])",
+        "expected": "cat"
+      },
+      {
+        "input": "try:\n    one_hot_encode(['king', 'queen'], 'pizza')\nexcept ValueError:\n    'caught'",
+        "expected": "caught"
+      }
+    ]
+  },
+  {
+    "id": "embed-drill-02-cosine",
+    "title": "Cosine Similarity: The Dance-Floor Chemistry Meter 💃",
+    "description": "The nightclub needs a way to measure how compatible two dancers are. Implement cosine similarity from scratch (no numpy allowed for the core calculation!).\n\nCosine similarity = (A · B) / (||A|| × ||B||)\n\nWhere:\n- A · B is the dot product (sum of element-wise products)\n- ||A|| is the magnitude (square root of sum of squares)\n\nThe result ranges from -1 (opposite directions) to 1 (same direction).\n\nAlso implement a function that finds the most similar word to a given word from a dictionary of word vectors.",
+    "language": "python",
+    "starterCode": "import math\n\n\ndef cosine_similarity(vec_a: list[float], vec_b: list[float]) -> float:\n    \"\"\"\n    Compute cosine similarity between two vectors.\n    \n    Args:\n        vec_a: First vector (dancer A's vibe coordinates)\n        vec_b: Second vector (dancer B's vibe coordinates)\n    \n    Returns:\n        Cosine similarity score between -1 and 1\n    \n    Raises:\n        ValueError: If vectors have different lengths\n    \"\"\"\n    # TODO: Implement cosine similarity from scratch\n    # Step 1: Compute dot product\n    # Step 2: Compute magnitudes\n    # Step 3: Divide (handle zero magnitude!)\n    pass\n\n\ndef most_similar(target: str, word_vectors: dict[str, list[float]]) -> tuple[str, float]:\n    \"\"\"\n    Find the word most similar to the target word.\n    \n    Args:\n        target: The word to find matches for\n        word_vectors: Dict mapping words to their embedding vectors\n    \n    Returns:\n        Tuple of (most_similar_word, similarity_score)\n    \"\"\"\n    # TODO: Compare target to all other words, return the best match\n    pass",
+    "solution": "import math\n\n\ndef cosine_similarity(vec_a: list[float], vec_b: list[float]) -> float:\n    \"\"\"\n    Compute cosine similarity between two vectors.\n    \"\"\"\n    if len(vec_a) != len(vec_b):\n        raise ValueError(\"Vectors must have the same length to dance together!\")\n    \n    # Dot product: sum of element-wise products\n    dot_product = sum(a * b for a, b in zip(vec_a, vec_b))\n    \n    # Magnitudes\n    magnitude_a = math.sqrt(sum(a ** 2 for a in vec_a))\n    magnitude_b = math.sqrt(sum(b ** 2 for b in vec_b))\n    \n    # Handle zero vectors (wallflowers with no vibe)\n    if magnitude_a == 0 or magnitude_b == 0:\n        return 0.0\n    \n    return dot_product / (magnitude_a * magnitude_b)\n\n\ndef most_similar(target: str, word_vectors: dict[str, list[float]]) -> tuple[str, float]:\n    \"\"\"\n    Find the word most similar to the target word.\n    \"\"\"\n    target_vec = word_vectors[target]\n    best_word = None\n    best_score = -2  # Worse than worst possible (-1)\n    \n    for word, vec in word_vectors.items():\n        if word == target:\n            continue  # Don't compare a word to itself!\n        score = cosine_similarity(target_vec, vec)\n        if score > best_score:\n            best_score = score\n            best_word = word\n    \n    return (best_word, round(best_score, 4))",
+    "hints": [
+      "💃 Hint 1: The dot product is sum(a * b for a, b in zip(vec_a, vec_b)). It measures how much two vectors 'agree' in each dimension.",
+      "💃 Hint 2: Magnitude of a vector = math.sqrt(sum(x**2 for x in vec)). It's the 'length' or 'loudness' of the vector.",
+      "💃 Hint 3: Don't forget to handle zero vectors! If either magnitude is 0, return 0.0 to avoid division by zero.",
+      "💃 Hint 4: For most_similar, loop through all words except the target, compute cosine similarity for each, track the highest score."
+    ],
+    "testCases": [
+      {
+        "input": "cosine_similarity([1, 0, 0], [1, 0, 0])",
+        "expected": "1.0"
+      },
+      {
+        "input": "cosine_similarity([1, 0, 0], [0, 1, 0])",
+        "expected": "0.0"
+      },
+      {
+        "input": "cosine_similarity([1, 0, 0], [-1, 0, 0])",
+        "expected": "-1.0"
+      },
+      {
+        "input": "round(cosine_similarity([1, 2, 3], [4, 5, 6]), 4)",
+        "expected": "0.9746"
+      },
+      {
+        "input": "cosine_similarity([0, 0, 0], [1, 2, 3])",
+        "expected": "0.0"
+      },
+      {
+        "input": "most_similar('king', {'king': [0.9, 0.8, 0.1], 'queen': [0.85, 0.75, 0.15], 'pizza': [0.1, 0.2, 0.9]})",
+        "expected": "('queen', 0.9969)"
+      }
+    ]
+  },
+  {
+    "id": "embed-drill-03-analogy",
+    "title": "Word Analogy Solver: Vector Arithmetic Magic ✨",
+    "description": "Time to perform magic at the nightclub! Implement the word analogy solver that computes:\n\n    a is to b as c is to ???\n    answer = vec(b) - vec(a) + vec(c)\n\nFor example: 'king' is to 'queen' as 'man' is to ??? → 'woman'\n\nYour function should:\n1. Compute the analogy vector: vec(b) - vec(a) + vec(c)\n2. Find the word in the vocabulary whose vector is most similar to the result\n3. Exclude the input words (a, b, c) from the candidates\n\nYou'll need your cosine_similarity function from the previous drill!",
+    "language": "python",
+    "starterCode": "import math\n\n\ndef cosine_similarity(vec_a: list[float], vec_b: list[float]) -> float:\n    \"\"\"Compute cosine similarity (use your solution from Drill 2!).\"\"\"\n    dot = sum(a * b for a, b in zip(vec_a, vec_b))\n    mag_a = math.sqrt(sum(a ** 2 for a in vec_a))\n    mag_b = math.sqrt(sum(b ** 2 for b in vec_b))\n    if mag_a == 0 or mag_b == 0:\n        return 0.0\n    return dot / (mag_a * mag_b)\n\n\ndef vector_arithmetic(vec_a: list[float], vec_b: list[float], vec_c: list[float]) -> list[float]:\n    \"\"\"\n    Compute the analogy vector: b - a + c\n    \n    Args:\n        vec_a: Vector for word A (e.g., 'man')\n        vec_b: Vector for word B (e.g., 'king')\n        vec_c: Vector for word C (e.g., 'woman')\n    \n    Returns:\n        Result vector (should be near 'queen')\n    \"\"\"\n    # TODO: Compute b - a + c element-wise\n    pass\n\n\ndef solve_analogy(word_a: str, word_b: str, word_c: str,\n                   word_vectors: dict[str, list[float]]) -> str:\n    \"\"\"\n    Solve: A is to B as C is to ???\n    \n    Args:\n        word_a, word_b, word_c: The three known words\n        word_vectors: Dict mapping words to vectors\n    \n    Returns:\n        The word that best completes the analogy\n    \"\"\"\n    # TODO:\n    # 1. Get vectors for a, b, c\n    # 2. Compute the analogy vector using vector_arithmetic\n    # 3. Find the closest word (excluding a, b, c)\n    pass",
+    "solution": "import math\n\n\ndef cosine_similarity(vec_a: list[float], vec_b: list[float]) -> float:\n    \"\"\"Compute cosine similarity.\"\"\"\n    dot = sum(a * b for a, b in zip(vec_a, vec_b))\n    mag_a = math.sqrt(sum(a ** 2 for a in vec_a))\n    mag_b = math.sqrt(sum(b ** 2 for b in vec_b))\n    if mag_a == 0 or mag_b == 0:\n        return 0.0\n    return dot / (mag_a * mag_b)\n\n\ndef vector_arithmetic(vec_a: list[float], vec_b: list[float], vec_c: list[float]) -> list[float]:\n    \"\"\"\n    Compute the analogy vector: b - a + c\n    \"\"\"\n    return [b - a + c for a, b, c in zip(vec_a, vec_b, vec_c)]\n\n\ndef solve_analogy(word_a: str, word_b: str, word_c: str,\n                   word_vectors: dict[str, list[float]]) -> str:\n    \"\"\"\n    Solve: A is to B as C is to ???\n    \"\"\"\n    # Get vectors\n    vec_a = word_vectors[word_a]\n    vec_b = word_vectors[word_b]\n    vec_c = word_vectors[word_c]\n    \n    # Compute target vector: b - a + c\n    target = vector_arithmetic(vec_a, vec_b, vec_c)\n    \n    # Find closest word, excluding inputs\n    exclude = {word_a, word_b, word_c}\n    best_word = None\n    best_score = -2\n    \n    for word, vec in word_vectors.items():\n        if word in exclude:\n            continue\n        score = cosine_similarity(target, vec)\n        if score > best_score:\n            best_score = score\n            best_word = word\n    \n    return best_word",
+    "hints": [
+      "✨ Hint 1: vector_arithmetic is just element-wise math: [b - a + c for a, b, c in zip(vec_a, vec_b, vec_c)]",
+      "✨ Hint 2: Get the three input vectors from word_vectors dict, then call vector_arithmetic to get the target vector.",
+      "✨ Hint 3: Loop through all words in word_vectors. Skip any word that's in {word_a, word_b, word_c}.",
+      "✨ Hint 4: Use cosine_similarity to compare each candidate word's vector to your target vector. Return the word with the highest score."
+    ],
+    "testCases": [
+      {
+        "input": "vector_arithmetic([1, 0, 0], [0, 1, 0], [0, 0, 1])",
+        "expected": "[-1, 1, 1]"
+      },
+      {
+        "input": "vector_arithmetic([2, 4, 6], [3, 5, 7], [1, 1, 1])",
+        "expected": "[2, 2, 2]"
+      },
+      {
+        "input": "vecs = {'man': [1.0, 0.0, 0.8], 'king': [1.0, 0.9, 0.8], 'woman': [0.0, 0.0, 0.9], 'queen': [0.0, 0.9, 0.9], 'pizza': [0.5, 0.1, 0.1]}\nsolve_analogy('man', 'king', 'woman', vecs)",
+        "expected": "queen"
+      },
+      {
+        "input": "vecs = {'france': [0.8, 0.1], 'paris': [0.8, 0.9], 'italy': [0.6, 0.1], 'rome': [0.6, 0.9], 'sushi': [0.1, 0.1]}\nsolve_analogy('france', 'paris', 'italy', vecs)",
+        "expected": "rome"
+      }
+    ]
+  },
+  {
+    "id": "embed-drill-04-neighbors",
+    "title": "Find Nearest Neighbors: Who's on Your Dance Floor? 🕺",
+    "description": "Every word at the nightclub wants to know: who are my closest friends on the dance floor? Implement a function that finds the top-K nearest neighbors for a given word based on cosine similarity.\n\nYour function should:\n1. Compute cosine similarity between the target word and every other word\n2. Sort by similarity (highest first)\n3. Return the top K results as a list of (word, score) tuples\n\nBonus: Also implement a function that takes a raw vector (not necessarily in the vocabulary) and finds its nearest neighbors — useful for finding what's near an analogy result!",
+    "language": "python",
+    "starterCode": "import math\n\n\ndef cosine_similarity(vec_a: list[float], vec_b: list[float]) -> float:\n    \"\"\"Compute cosine similarity (reuse from Drill 2).\"\"\"\n    dot = sum(a * b for a, b in zip(vec_a, vec_b))\n    mag_a = math.sqrt(sum(a ** 2 for a in vec_a))\n    mag_b = math.sqrt(sum(b ** 2 for b in vec_b))\n    if mag_a == 0 or mag_b == 0:\n        return 0.0\n    return dot / (mag_a * mag_b)\n\n\ndef find_nearest_neighbors(target_word: str,\n                            word_vectors: dict[str, list[float]],\n                            k: int = 3) -> list[tuple[str, float]]:\n    \"\"\"\n    Find the K nearest neighbors of a word in the embedding space.\n    \n    Args:\n        target_word: The word looking for dance partners\n        word_vectors: Dict mapping words to vectors\n        k: How many neighbors to return\n    \n    Returns:\n        List of (word, similarity_score) tuples, sorted by similarity descending.\n        Scores rounded to 4 decimal places.\n    \"\"\"\n    # TODO:\n    # 1. Get the target word's vector\n    # 2. Compute similarity to all other words\n    # 3. Sort by similarity (descending)\n    # 4. Return top K\n    pass\n\n\ndef find_nearest_to_vector(target_vec: list[float],\n                            word_vectors: dict[str, list[float]],\n                            k: int = 3,\n                            exclude: set[str] = None) -> list[tuple[str, float]]:\n    \"\"\"\n    Find the K nearest words to an arbitrary vector.\n    Useful for finding neighbors of analogy results!\n    \n    Args:\n        target_vec: The vector to find neighbors for\n        word_vectors: Dict mapping words to vectors\n        k: How many neighbors to return\n        exclude: Set of words to exclude from results\n    \n    Returns:\n        List of (word, similarity_score) tuples, sorted descending.\n        Scores rounded to 4 decimal places.\n    \"\"\"\n    # TODO: Similar to above but works with a raw vector\n    pass",
+    "solution": "import math\n\n\ndef cosine_similarity(vec_a: list[float], vec_b: list[float]) -> float:\n    \"\"\"Compute cosine similarity.\"\"\"\n    dot = sum(a * b for a, b in zip(vec_a, vec_b))\n    mag_a = math.sqrt(sum(a ** 2 for a in vec_a))\n    mag_b = math.sqrt(sum(b ** 2 for b in vec_b))\n    if mag_a == 0 or mag_b == 0:\n        return 0.0\n    return dot / (mag_a * mag_b)\n\n\ndef find_nearest_neighbors(target_word: str,\n                            word_vectors: dict[str, list[float]],\n                            k: int = 3) -> list[tuple[str, float]]:\n    \"\"\"\n    Find the K nearest neighbors of a word in the embedding space.\n    \"\"\"\n    target_vec = word_vectors[target_word]\n    \n    similarities = []\n    for word, vec in word_vectors.items():\n        if word == target_word:\n            continue\n        score = cosine_similarity(target_vec, vec)\n        similarities.append((word, round(score, 4)))\n    \n    # Sort by score descending\n    similarities.sort(key=lambda x: x[1], reverse=True)\n    \n    return similarities[:k]\n\n\ndef find_nearest_to_vector(target_vec: list[float],\n                            word_vectors: dict[str, list[float]],\n                            k: int = 3,\n                            exclude: set[str] = None) -> list[tuple[str, float]]:\n    \"\"\"\n    Find the K nearest words to an arbitrary vector.\n    \"\"\"\n    if exclude is None:\n        exclude = set()\n    \n    similarities = []\n    for word, vec in word_vectors.items():\n        if word in exclude:\n            continue\n        score = cosine_similarity(target_vec, vec)\n        similarities.append((word, round(score, 4)))\n    \n    similarities.sort(key=lambda x: x[1], reverse=True)\n    \n    return similarities[:k]",
+    "hints": [
+      "🕺 Hint 1: Loop through word_vectors.items(), skip the target word itself, compute cosine_similarity for each pair.",
+      "🕺 Hint 2: Store results as a list of (word, score) tuples. Use round(score, 4) for clean output.",
+      "🕺 Hint 3: Sort with: similarities.sort(key=lambda x: x[1], reverse=True) — this sorts by score, highest first.",
+      "🕺 Hint 4: For find_nearest_to_vector, it's the same logic but: (a) use target_vec directly instead of looking it up, (b) skip words in the exclude set."
+    ],
+    "testCases": [
+      {
+        "input": "vecs = {'king': [0.9, 0.8, 0.1], 'queen': [0.85, 0.75, 0.15], 'prince': [0.8, 0.7, 0.2], 'pizza': [0.1, 0.2, 0.9], 'burger': [0.15, 0.25, 0.85]}\nfind_nearest_neighbors('king', vecs, k=2)",
+        "expected": "[('queen', 0.9969), ('prince', 0.9893)]"
+      },
+      {
+        "input": "vecs = {'king': [0.9, 0.8, 0.1], 'queen': [0.85, 0.75, 0.15], 'prince': [0.8, 0.7, 0.2], 'pizza': [0.1, 0.2, 0.9], 'burger': [0.15, 0.25, 0.85]}\nfind_nearest_neighbors('pizza', vecs, k=1)",
+        "expected": "[('burger', 0.9985)]"
+      },
+      {
+        "input": "vecs = {'king': [0.9, 0.8, 0.1], 'queen': [0.85, 0.75, 0.15], 'pizza': [0.1, 0.2, 0.9]}\nfind_nearest_to_vector([0.88, 0.78, 0.12], vecs, k=2)",
+        "expected": "[('king', 1.0), ('queen', 0.9969)]"
+      },
+      {
+        "input": "vecs = {'king': [0.9, 0.8, 0.1], 'queen': [0.85, 0.75, 0.15], 'pizza': [0.1, 0.2, 0.9]}\nfind_nearest_to_vector([0.88, 0.78, 0.12], vecs, k=2, exclude={'king'})",
+        "expected": "[('queen', 0.9969), ('pizza', 0.3195)]"
+      }
+    ]
+  }
+]

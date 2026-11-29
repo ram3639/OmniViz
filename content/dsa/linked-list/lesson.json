@@ -1,0 +1,418 @@
+/**
+ * lesson.json — Linked List Module ("Linked List Treasure Hunt")
+ *
+ * 8 lesson steps teaching linked list fundamentals through the metaphor
+ * of a treasure hunt where each clue (node) points to the next location.
+ * Engine: "linear" with actions: init_cells, highlight_cell, insert_cell,
+ * delete_cell, traverse_step.
+ */
+[
+  {
+    "step": 1,
+    "title": "What Is a Linked List? — The Treasure Map",
+    "explanation": "Imagine you're on a treasure hunt 🏴‍☠️. Instead of a single map showing every location, you get a chain of clues — each clue tells you one thing and where the NEXT clue is hidden. That's a linked list! Unlike an array (which is like a row of numbered lockers), a linked list is a sequence of **nodes** where each node stores some data AND a reference (pointer) to the next node. The first node is called the **head** — it's your starting clue. The last node points to `null` (or `None`), meaning 'X marks the spot — treasure found, hunt over!' Linked lists don't need contiguous memory, so they can grow and shrink dynamically. No need to book the entire hotel floor in advance — just grab rooms as you need them!",
+    "frames": [
+      {
+        "step": 1,
+        "line": 0,
+        "engine": "linear",
+        "action": "init_cells",
+        "payload": {
+          "cells": [
+            { "id": "n1", "value": "Clue A", "label": "HEAD" },
+            { "id": "n2", "value": "Clue B" },
+            { "id": "n3", "value": "Clue C" },
+            { "id": "n4", "value": "Treasure!", "label": "TAIL" }
+          ],
+          "pointers": true,
+          "nullTerminator": true
+        },
+        "caption": "A linked list of clues — each node points to the next. The chain ends with null."
+      },
+      {
+        "step": 2,
+        "line": 0,
+        "engine": "linear",
+        "action": "highlight_cell",
+        "payload": {
+          "cellId": "n1",
+          "color": "gold",
+          "annotation": "head — your starting point"
+        },
+        "caption": "The HEAD is always your entry point. Without it, you can't start the hunt!"
+      },
+      {
+        "step": 3,
+        "line": 0,
+        "engine": "linear",
+        "action": "highlight_cell",
+        "payload": {
+          "cellId": "n4",
+          "color": "green",
+          "annotation": "tail.next → None"
+        },
+        "caption": "The TAIL node's pointer is None — the treasure hunt ends here. 🏆"
+      }
+    ]
+  },
+  {
+    "step": 2,
+    "title": "Nodes & Pointers — Clue Cards and Secret Arrows",
+    "explanation": "Every treasure-hunt clue card has two sides: 📝 **Data** — the actual clue (the value you care about), and ➡️ **Next** — a secret arrow pointing to where the next clue is hidden. In code, a node is typically a small class or struct with two fields: `data` and `next`. The `next` field holds a **reference** (pointer) to another node object in memory. It's not an index like in an array — it's a direct address. Think of it like writing 'Go to the old oak tree' on the back of a clue card rather than saying 'Go to locker #7'. This indirection is what gives linked lists their flexibility — but also means you can't jump directly to the 5th clue without following the chain.",
+    "frames": [
+      {
+        "step": 1,
+        "line": 0,
+        "engine": "linear",
+        "action": "init_cells",
+        "payload": {
+          "cells": [
+            { "id": "node", "value": "42", "fields": ["data: 42", "next: →"] }
+          ],
+          "zoom": true,
+          "annotation": "Anatomy of a single node"
+        },
+        "caption": "A node has two parts: 'data' stores the value, 'next' points to the next node."
+      },
+      {
+        "step": 2,
+        "line": 0,
+        "engine": "linear",
+        "action": "init_cells",
+        "payload": {
+          "cells": [
+            { "id": "n1", "value": "10", "fields": ["data: 10", "next: →n2"] },
+            { "id": "n2", "value": "20", "fields": ["data: 20", "next: →n3"] },
+            { "id": "n3", "value": "30", "fields": ["data: 30", "next: None"] }
+          ],
+          "pointers": true
+        },
+        "caption": "Three nodes linked together: 10 → 20 → 30 → None. Each arrow is a 'next' pointer."
+      },
+      {
+        "step": 3,
+        "line": 0,
+        "engine": "linear",
+        "action": "highlight_cell",
+        "payload": {
+          "cellId": "n2",
+          "color": "cyan",
+          "annotation": "n2 lives at memory address 0x3FA8 (you don't choose where!)"
+        },
+        "caption": "Unlike arrays, nodes can live anywhere in memory — the pointers connect them."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "title": "Traversal — Following the Clue Trail",
+    "explanation": "To find the treasure (or any specific value), you must start at the HEAD and follow the arrows one by one. There's no shortcut — you can't teleport to clue #5. This is **O(n)** in the worst case. The traversal pattern is beautifully simple: start with `current = head`, then keep doing `current = current.next` until `current` is `None`. It's like a detective following a trail of breadcrumbs 🕵️. Each step reveals the next piece of the puzzle. Pro tip: if you lose the head pointer, you lose the ENTIRE list — it's like losing the first clue card. The whole hunt is toast! 🍞🔥",
+    "frames": [
+      {
+        "step": 1,
+        "line": 0,
+        "engine": "linear",
+        "action": "init_cells",
+        "payload": {
+          "cells": [
+            { "id": "n1", "value": "5" },
+            { "id": "n2", "value": "12" },
+            { "id": "n3", "value": "7" },
+            { "id": "n4", "value": "99" }
+          ],
+          "pointers": true,
+          "nullTerminator": true,
+          "highlight": "n1",
+          "cursor": "current"
+        },
+        "caption": "Start traversal: current = head (node with value 5)."
+      },
+      {
+        "step": 2,
+        "line": 0,
+        "engine": "linear",
+        "action": "traverse_step",
+        "payload": {
+          "sequence": ["n1", "n2", "n3", "n4"],
+          "speed": "normal",
+          "cursorLabel": "current",
+          "trailColor": "orange"
+        },
+        "caption": "Follow the chain: 5 → 12 → 7 → 99 → None. Each hop is one step — O(n) total."
+      },
+      {
+        "step": 3,
+        "line": 0,
+        "engine": "linear",
+        "action": "highlight_cell",
+        "payload": {
+          "cellId": "n4",
+          "color": "green",
+          "annotation": "current.next is None → traversal complete!"
+        },
+        "caption": "When current.next is None, you've visited every clue. Treasure hunt complete! 🎉"
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "title": "Insertion at Head — Planting a New First Clue",
+    "explanation": "Need to add a brand-new starting clue to the hunt? Insertion at the HEAD is the linked list's superpower — it's **O(1)**, constant time! Here's the trick: (1) Create the new node, (2) Point the new node's `next` to the current head, (3) Update `head` to point to the new node. Boom — done in 3 moves, no matter how long the list is! Compare this to an array where inserting at index 0 means shifting EVERY element to the right — like asking everyone in a movie theater to scoot over one seat. 🎬 With a linked list, you just walk in and sit at the end of the row (the front of the list).",
+    "frames": [
+      {
+        "step": 1,
+        "line": 0,
+        "engine": "linear",
+        "action": "init_cells",
+        "payload": {
+          "cells": [
+            { "id": "n1", "value": "20", "label": "HEAD" },
+            { "id": "n2", "value": "30" },
+            { "id": "n3", "value": "40" }
+          ],
+          "pointers": true,
+          "newCell": { "id": "n0", "value": "10", "position": "floating", "color": "lime" }
+        },
+        "caption": "Current list: 20 → 30 → 40. We want to insert 10 at the head."
+      },
+      {
+        "step": 2,
+        "line": 0,
+        "engine": "linear",
+        "action": "insert_cell",
+        "payload": {
+          "cellId": "n0",
+          "value": "10",
+          "position": "head",
+          "rewireAnimation": true,
+          "newPointer": { "from": "n0", "to": "n1" }
+        },
+        "caption": "Step 1: new_node.next = head (point 10 → 20). Step 2: head = new_node. Done! O(1)."
+      },
+      {
+        "step": 3,
+        "line": 0,
+        "engine": "linear",
+        "action": "highlight_cell",
+        "payload": {
+          "cellId": "n0",
+          "color": "gold",
+          "annotation": "NEW HEAD"
+        },
+        "caption": "Result: 10 → 20 → 30 → 40. The new clue is now the starting point! 🗺️"
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "title": "Insertion at Tail & Middle — Hiding Clues Deeper",
+    "explanation": "Inserting at the **tail** means traversing to the last node and attaching a new one — O(n) unless you keep a tail pointer (then it's O(1)). Inserting in the **middle** at a specific position requires traversing to the node just BEFORE where you want to insert, then rewiring pointers. It's like adding a detour to the treasure hunt: (1) Walk to the clue before the insertion point, (2) Make the new clue point to the next clue, (3) Make the previous clue point to the new one. The beauty? No shifting required! In an array, inserting in the middle means pushing everything after it — here we just redirect two arrows. 🏹",
+    "frames": [
+      {
+        "step": 1,
+        "line": 0,
+        "engine": "linear",
+        "action": "init_cells",
+        "payload": {
+          "cells": [
+            { "id": "n1", "value": "A" },
+            { "id": "n2", "value": "B" },
+            { "id": "n3", "value": "D" }
+          ],
+          "pointers": true,
+          "nullTerminator": true,
+          "newCell": { "id": "nNew", "value": "C", "position": "floating-below", "color": "lime" }
+        },
+        "caption": "List: A → B → D. We want to insert 'C' between B and D (position 2)."
+      },
+      {
+        "step": 2,
+        "line": 0,
+        "engine": "linear",
+        "action": "traverse_step",
+        "payload": {
+          "sequence": ["n1", "n2"],
+          "cursorLabel": "prev",
+          "stopAt": "n2",
+          "trailColor": "orange"
+        },
+        "caption": "Traverse to the node BEFORE the insertion point: prev = node B."
+      },
+      {
+        "step": 3,
+        "line": 0,
+        "engine": "linear",
+        "action": "insert_cell",
+        "payload": {
+          "cellId": "nNew",
+          "value": "C",
+          "afterCellId": "n2",
+          "rewireAnimation": true,
+          "newPointers": [
+            { "from": "nNew", "to": "n3" },
+            { "from": "n2", "to": "nNew" }
+          ]
+        },
+        "caption": "new_node.next = prev.next (C→D), then prev.next = new_node (B→C). Result: A→B→C→D 🎯"
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "title": "Deletion — Removing a Clue from the Hunt",
+    "explanation": "Deleting a node is like ripping a clue card out of the trail and stitching the chain back together. To delete a node: (1) Find the node BEFORE the target (the `prev` node), (2) Set `prev.next = target.next` — this bypasses the target entirely. The deleted node is now unreachable (in Python, garbage collection cleans it up — free housekeeping! 🧹). **Special case:** Deleting the HEAD means updating `head = head.next`. It's the linked list equivalent of saying 'Actually, start the treasure hunt from clue #2.' Deletion is O(1) if you already have a reference to the previous node, but O(n) if you need to search for the target first.",
+    "frames": [
+      {
+        "step": 1,
+        "line": 0,
+        "engine": "linear",
+        "action": "init_cells",
+        "payload": {
+          "cells": [
+            { "id": "n1", "value": "10" },
+            { "id": "n2", "value": "20", "color": "red", "annotation": "DELETE ME" },
+            { "id": "n3", "value": "30" },
+            { "id": "n4", "value": "40" }
+          ],
+          "pointers": true,
+          "nullTerminator": true
+        },
+        "caption": "List: 10 → 20 → 30 → 40. Target: delete the node with value 20."
+      },
+      {
+        "step": 2,
+        "line": 0,
+        "engine": "linear",
+        "action": "delete_cell",
+        "payload": {
+          "cellId": "n2",
+          "prevCellId": "n1",
+          "rewireAnimation": true,
+          "bypassPointer": { "from": "n1", "to": "n3" },
+          "fadeOut": "n2"
+        },
+        "caption": "prev.next = target.next → node 10 now points directly to 30. Node 20 fades away. 👋"
+      },
+      {
+        "step": 3,
+        "line": 0,
+        "engine": "linear",
+        "action": "highlight_cell",
+        "payload": {
+          "cellId": "n1",
+          "color": "green",
+          "annotation": "n1.next now → n3"
+        },
+        "caption": "Result: 10 → 30 → 40. The clue card for 20 has been removed — the hunt continues!"
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "title": "Searching — Which Clue Holds the Answer?",
+    "explanation": "Searching a linked list is a linear hunt — you start at the head and check each node: 'Is this the one?' If `current.data == target`, you found it! 🎉 If not, move to `current.next`. Worst case, the target is the last node or not in the list at all — that's **O(n)**. Unlike arrays, you can't do binary search on a linked list (even if it's sorted!) because there's no random access. You can't jump to the middle — you have to walk there step by step. It's like a treasure hunt where you can't skip clues, even if you think you know where the treasure is. The journey IS the destination... whether you like it or not. 😅",
+    "frames": [
+      {
+        "step": 1,
+        "line": 0,
+        "engine": "linear",
+        "action": "init_cells",
+        "payload": {
+          "cells": [
+            { "id": "n1", "value": "3" },
+            { "id": "n2", "value": "7" },
+            { "id": "n3", "value": "11" },
+            { "id": "n4", "value": "25" },
+            { "id": "n5", "value": "42" }
+          ],
+          "pointers": true,
+          "nullTerminator": true,
+          "searchTarget": 25
+        },
+        "caption": "Search for value 25 in the list: 3 → 7 → 11 → 25 → 42."
+      },
+      {
+        "step": 2,
+        "line": 0,
+        "engine": "linear",
+        "action": "traverse_step",
+        "payload": {
+          "sequence": ["n1", "n2", "n3", "n4"],
+          "cursorLabel": "current",
+          "checkCondition": "current.data == 25",
+          "failColor": "gray",
+          "successColor": "gold",
+          "stopAt": "n4"
+        },
+        "caption": "Check each node: 3≠25 ❌, 7≠25 ❌, 11≠25 ❌, 25==25 ✅ Found it on the 4th try!"
+      },
+      {
+        "step": 3,
+        "line": 0,
+        "engine": "linear",
+        "action": "highlight_cell",
+        "payload": {
+          "cellId": "n4",
+          "color": "gold",
+          "annotation": "🎯 Target found! Value = 25"
+        },
+        "caption": "Linear search is O(n). No shortcuts in a treasure hunt — every clue must be checked!"
+      }
+    ]
+  },
+  {
+    "step": 8,
+    "title": "Linked List vs Array — Treasure Hunt vs Locker Room",
+    "explanation": "Let's settle the debate! 🥊 **Arrays** are like a row of numbered lockers — instant access by index (O(1)), great for random access, but inserting/deleting in the middle means shifting everything. **Linked lists** are like a treasure hunt — sequential access only (O(n) to reach node k), but insertion and deletion are elegant pointer rewires with no shifting. Memory-wise, linked lists use extra space for pointers, but they never waste space on empty slots like arrays might. Choose arrays when you need fast lookups by index. Choose linked lists when you do lots of insertions/deletions and don't need random access. It's not about which is 'better' — it's about which tool fits the adventure! 🧰",
+    "frames": [
+      {
+        "step": 1,
+        "line": 0,
+        "engine": "linear",
+        "action": "init_cells",
+        "payload": {
+          "cells": [
+            { "id": "arr", "type": "array", "values": ["A", "B", "C", "D", "E"], "label": "Array (Locker Room)" }
+          ],
+          "comparisonMode": true,
+          "annotation": "Contiguous memory — instant access by index"
+        },
+        "caption": "Array: elements sit side-by-side in memory. Access arr[3]? Instant — O(1)! 🏃‍♂️💨"
+      },
+      {
+        "step": 2,
+        "line": 0,
+        "engine": "linear",
+        "action": "init_cells",
+        "payload": {
+          "cells": [
+            { "id": "ll1", "value": "A" },
+            { "id": "ll2", "value": "B" },
+            { "id": "ll3", "value": "C" },
+            { "id": "ll4", "value": "D" },
+            { "id": "ll5", "value": "E" }
+          ],
+          "pointers": true,
+          "label": "Linked List (Treasure Hunt)",
+          "annotation": "Scattered in memory — connected by pointers"
+        },
+        "caption": "Linked List: nodes can be anywhere in memory. Access 4th node? Walk 4 steps — O(n). 🚶"
+      },
+      {
+        "step": 3,
+        "line": 0,
+        "engine": "linear",
+        "action": "highlight_cell",
+        "payload": {
+          "comparison": {
+            "operation": "Insert at head",
+            "array": "O(n) — shift everything right 😰",
+            "linkedList": "O(1) — just rewire one pointer 😎"
+          },
+          "color": "cyan"
+        },
+        "caption": "Summary: Arrays win at access, Linked Lists win at insert/delete. Choose your adventure! ⚔️"
+      }
+    ]
+  }
+]

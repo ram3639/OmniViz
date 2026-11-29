@@ -1,0 +1,97 @@
+/**
+ * quiz.json — Tokenization Module ("Token Chop-Shop")
+ *
+ * 8 MCQ questions covering tokenization methods, BPE mechanics,
+ * vocabulary trade-offs, special tokens, and real-world applications.
+ * Questions use the chop-shop metaphor for fun context.
+ */
+[
+  {
+    "question": "A sentence rolls into the Token Chop-Shop. What is tokenization?",
+    "options": [
+      "Converting tokens back into a readable sentence",
+      "Splitting raw text into smaller units (tokens) for processing",
+      "Encrypting text so only the model can read it",
+      "Translating text from one language to another"
+    ],
+    "correct": 1,
+    "explanation": "Tokenization is the process of breaking raw text into smaller, meaningful pieces called tokens — like a chop-shop stripping a car into individual parts. These tokens (words, subwords, or characters) are what NLP models actually consume. It's the essential first step in any text processing pipeline."
+  },
+  {
+    "question": "The lazy mechanic uses whitespace tokenization on \"Don't stop!\". What's the problem with the result [\"Don't\", \"stop!\"]?",
+    "options": [
+      "It produces too many tokens",
+      "It can't handle Unicode characters",
+      "Punctuation stays glued to words, making 'stop!' and 'stop' different tokens",
+      "It converts everything to lowercase"
+    ],
+    "correct": 2,
+    "explanation": "Whitespace tokenization only splits on spaces, so punctuation remains attached to words. This means 'stop!', 'stop.', and 'stop' would all be treated as different tokens, inflating the vocabulary and losing the connection between them. A proper word tokenizer would separate punctuation: ['Don', \"'\", 't', 'stop', '!']."
+  },
+  {
+    "question": "In BPE (Byte-Pair Encoding), what does each merge step do?",
+    "options": [
+      "Removes the least frequent token from the vocabulary",
+      "Splits the longest token into two halves",
+      "Finds the most frequent adjacent token pair and combines them into a single new token",
+      "Randomly pairs tokens to increase vocabulary diversity"
+    ],
+    "correct": 2,
+    "explanation": "BPE's core operation is beautifully simple: scan all token sequences, find which adjacent pair (e.g., 'e' + 's') appears most frequently across the corpus, and merge every occurrence into a new single token ('es'). It's like a chop-shop apprentice noticing two parts always go together and permanently welding them. Repeat until your vocab reaches the target size."
+  },
+  {
+    "question": "Starting with characters ['l','o','w','e','r'] and word frequencies low=5, lower=2: after BPE merges ('l','o')→'lo' and ('lo','w')→'low', what are the tokens for 'lower'?",
+    "options": [
+      "['l', 'o', 'w', 'e', 'r']",
+      "['low', 'e', 'r']",
+      "['lower']",
+      "['lo', 'we', 'r']"
+    ],
+    "correct": 1,
+    "explanation": "Let's trace through: Original 'lower' = ['l','o','w','e','r']. After merging ('l','o')→'lo': ['lo','w','e','r']. After merging ('lo','w')→'low': ['low','e','r']. The merge rules are applied left-to-right greedily. Since 'e' and 'r' haven't been merged yet (not enough frequency), they stay separate. The chop-shop welded 'l'+'o'+'w' but left 'e' and 'r' as individual parts."
+  },
+  {
+    "question": "Why is a vocabulary size of 30K-50K tokens considered the 'sweet spot' for most modern NLP models?",
+    "options": [
+      "It's the maximum number of tokens a GPU can handle",
+      "It balances sequence length (fewer splits) against embedding table memory — too small means overly fragmented sequences, too large means sparse, memory-hungry embeddings",
+      "It's an arbitrary industry standard with no technical basis",
+      "Larger vocabularies always perform better, but training data is limited to 50K unique words"
+    ],
+    "correct": 1,
+    "explanation": "Vocabulary size is a Goldilocks problem! Too small (e.g., 100 character-level tokens) means every word gets chopped into many tiny tokens, creating very long sequences that are slow to process. Too large (e.g., 500K) means a massive embedding table consuming gigabytes of memory, with many tokens rarely seen during training (sparse embeddings). The 30K-50K range gives enough coverage to represent most text with reasonable-length sequences while keeping memory manageable."
+  },
+  {
+    "question": "In BERT's tokenizer, what role does the [MASK] special token play?",
+    "options": [
+      "It marks the end of a sentence",
+      "It pads sequences to equal length",
+      "It replaces a word that the model must predict during pre-training (Masked Language Modeling)",
+      "It indicates an unknown or out-of-vocabulary word"
+    ],
+    "correct": 2,
+    "explanation": "[MASK] is BERT's mystery box! During pre-training, about 15% of tokens are randomly replaced with [MASK], and the model must predict the original token. This is called Masked Language Modeling (MLM). It forces BERT to understand context from BOTH directions. It's like covering a part on the workbench and asking the apprentice 'What was here?' — if they know the surrounding parts well enough, they can figure it out."
+  },
+  {
+    "question": "How does the Unigram tokenization algorithm (used in SentencePiece/T5) differ from BPE?",
+    "options": [
+      "Unigram only works with English text",
+      "Unigram starts with a large vocabulary and iteratively removes tokens, while BPE starts small and iteratively adds tokens via merges",
+      "Unigram uses character-level tokenization exclusively",
+      "Unigram is faster but always produces worse results than BPE"
+    ],
+    "correct": 1,
+    "explanation": "BPE and Unigram take opposite approaches! BPE is bottom-up: start with characters, merge frequent pairs to BUILD UP the vocabulary. Unigram is top-down: start with a huge set of candidate subwords, then PRUNE DOWN by removing tokens that least affect the overall likelihood of the training data. It's like a chop-shop that starts with every possible part in the warehouse and gradually throws out the ones nobody ever needs. Both methods work well, but Unigram provides a probabilistic framework that can consider multiple segmentations."
+  },
+  {
+    "question": "A multilingual chop-shop needs to tokenize Japanese (no spaces between words), Chinese, AND English text. Which tokenization approach handles this best?",
+    "options": [
+      "Whitespace tokenization with language-specific rules",
+      "Word-level tokenization with a massive multilingual dictionary",
+      "SentencePiece — it treats input as a raw byte/character stream and doesn't require whitespace-based pre-tokenization",
+      "Simply translating everything to English first, then tokenizing"
+    ],
+    "correct": 2,
+    "explanation": "SentencePiece is the multilingual champion! Unlike most tokenizers that assume words are separated by spaces (a terrible assumption for Japanese, Chinese, Thai, etc.), SentencePiece treats the entire input as a raw stream of characters or bytes. It learns subword units directly from the data without any language-specific pre-processing. This makes it truly language-agnostic — the same algorithm works whether you're chopping English sentences, Japanese kanji sequences, or Arabic script. That's why it's used in multilingual models like mBART and mT5."
+  }
+]

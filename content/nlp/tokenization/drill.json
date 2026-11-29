@@ -1,0 +1,135 @@
+/**
+ * drill.json — Tokenization Module ("Token Chop-Shop")
+ *
+ * 4 Python coding drills that progressively build tokenization skills:
+ * from basic whitespace splitting to implementing a BPE merge step
+ * and building a vocabulary from a corpus. Each drill includes starter
+ * code, a full solution, progressive hints, and test cases.
+ */
+[
+  {
+    "id": "tokenization-drill-01",
+    "title": "🔧 Drill 1: The Whitespace Wrench — Basic Tokenizer",
+    "description": "Every chop-shop apprentice starts with the basics! Implement a `whitespace_tokenize` function that splits a string into tokens by whitespace AND separates common punctuation (`.`, `,`, `!`, `?`, `;`, `:`) into their own tokens. For example, `\"Hello, world!\"` should become `[\"Hello\", \",\", \"world\", \"!\"]`. Don't use any NLP libraries — just pure Python string wrangling!",
+    "language": "python",
+    "starterCode": "def whitespace_tokenize(text: str) -> list[str]:\n    \"\"\"Tokenize text by splitting on whitespace and separating punctuation.\n    \n    Punctuation characters to separate: . , ! ? ; :\n    \n    Args:\n        text: Input string to tokenize.\n    Returns:\n        List of tokens with punctuation separated.\n    \"\"\"\n    # TODO: Your code here\n    pass\n\n\n# Test it out!\nprint(whitespace_tokenize(\"Hello, world!\"))\n# Expected: ['Hello', ',', 'world', '!']\n",
+    "solution": "def whitespace_tokenize(text: str) -> list[str]:\n    \"\"\"Tokenize text by splitting on whitespace and separating punctuation.\"\"\"\n    punctuation = set('.,!?;:')\n    tokens = []\n    for word in text.split():\n        current = \"\"\n        for char in word:\n            if char in punctuation:\n                if current:\n                    tokens.append(current)\n                    current = \"\"\n                tokens.append(char)\n            else:\n                current += char\n        if current:\n            tokens.append(current)\n    return tokens\n",
+    "hints": [
+      "Start by splitting the text on whitespace using `text.split()`. That gets you rough tokens.",
+      "For each rough token, iterate through its characters. When you hit a punctuation mark, flush any accumulated non-punctuation characters as a token, then add the punctuation as its own token.",
+      "Keep a `current` string buffer. Append non-punctuation chars to it. When you see punctuation or finish the word, flush `current` to the token list if it's non-empty."
+    ],
+    "testCases": [
+      {
+        "input": "Hello, world!",
+        "expected": "['Hello', ',', 'world', '!']"
+      },
+      {
+        "input": "NLP is awesome.",
+        "expected": "['NLP', 'is', 'awesome', '.']"
+      },
+      {
+        "input": "Wait... what?!",
+        "expected": "['Wait', '.', '.', '.', 'what', '?', '!']"
+      },
+      {
+        "input": "no punctuation here",
+        "expected": "['no', 'punctuation', 'here']"
+      },
+      {
+        "input": "",
+        "expected": "[]"
+      }
+    ]
+  },
+  {
+    "id": "tokenization-drill-02",
+    "title": "📊 Drill 2: The Frequency Counter — Cataloguing the Parts",
+    "description": "A good chop-shop keeps an inventory! Implement `word_frequencies` that takes a text string, tokenizes it into **lowercased words** (letters only — strip all punctuation), and returns a dictionary mapping each word to its count, sorted by frequency (highest first). Use your tokenization intuition, but keep it simple: split on non-alpha characters.",
+    "language": "python",
+    "starterCode": "def word_frequencies(text: str) -> dict[str, int]:\n    \"\"\"Count word frequencies in text.\n    \n    - Convert to lowercase\n    - Extract only alphabetic words (ignore punctuation/numbers)\n    - Return dict sorted by frequency (descending), then alphabetically\n    \n    Args:\n        text: Input text to analyze.\n    Returns:\n        Dictionary of {word: count} sorted by descending frequency.\n    \"\"\"\n    # TODO: Your code here\n    pass\n\n\n# Test it out!\nprint(word_frequencies(\"the cat sat on the mat. The cat liked the mat.\"))\n# Expected: {'the': 4, 'cat': 2, 'mat': 2, 'sat': 1, 'on': 1, 'liked': 1}\n",
+    "solution": "import re\n\ndef word_frequencies(text: str) -> dict[str, int]:\n    \"\"\"Count word frequencies in text.\"\"\"\n    words = re.findall(r'[a-zA-Z]+', text.lower())\n    freq = {}\n    for word in words:\n        freq[word] = freq.get(word, 0) + 1\n    # Sort by frequency descending, then alphabetically\n    sorted_freq = dict(sorted(freq.items(), key=lambda x: (-x[1], x[0])))\n    return sorted_freq\n",
+    "hints": [
+      "Use `re.findall(r'[a-zA-Z]+', text.lower())` to extract only alphabetic words in lowercase. This handles all punctuation stripping automatically.",
+      "Build a frequency dictionary by iterating over the words. Use `dict.get(word, 0) + 1` to count.",
+      "To sort by frequency descending then alphabetically: `sorted(freq.items(), key=lambda x: (-x[1], x[0]))`"
+    ],
+    "testCases": [
+      {
+        "input": "the cat sat on the mat",
+        "expected": "{'the': 2, 'cat': 1, 'mat': 1, 'on': 1, 'sat': 1}"
+      },
+      {
+        "input": "a a a b b c",
+        "expected": "{'a': 3, 'b': 2, 'c': 1}"
+      },
+      {
+        "input": "Hello hello HELLO",
+        "expected": "{'hello': 3}"
+      },
+      {
+        "input": "one-two-three, one! two.",
+        "expected": "{'one': 2, 'two': 2, 'three': 1}"
+      },
+      {
+        "input": "",
+        "expected": "{}"
+      }
+    ]
+  },
+  {
+    "id": "tokenization-drill-03",
+    "title": "🔧 Drill 3: The BPE Merge — Welding Token Pairs",
+    "description": "Time to learn the chop-shop's signature move! Implement `bpe_merge_step` that takes a list of tokenized words (each word is a list of tokens) with their frequencies, finds the **most frequent adjacent token pair**, and merges all occurrences of that pair. Return the updated tokenized words AND the merge that was performed. This is ONE step of the BPE algorithm!",
+    "language": "python",
+    "starterCode": "def bpe_merge_step(word_tokens: dict[str, list[str]]) -> tuple[dict[str, list[str]], tuple[str, str]]:\n    \"\"\"Perform one BPE merge step.\n    \n    Args:\n        word_tokens: Dict mapping word (with freq) to its current token list.\n                     Format: { 'word_freq': [token1, token2, ...] }\n                     Example: { 'low_5': ['l', 'o', 'w'], 'lower_2': ['l', 'o', 'w', 'e', 'r'] }\n                     The number after '_' is the word frequency in the corpus.\n    \n    Returns:\n        Tuple of (updated_word_tokens, best_pair)\n        - updated_word_tokens: same structure with best pair merged\n        - best_pair: the (token_a, token_b) that was merged\n    \"\"\"\n    # TODO: Your code here\n    pass\n\n\n# Test it out!\nwords = {\n    'low_5': ['l', 'o', 'w'],\n    'lower_2': ['l', 'o', 'w', 'e', 'r'],\n    'newest_6': ['n', 'e', 'w', 'e', 's', 't'],\n    'widest_3': ['w', 'i', 'd', 'e', 's', 't']\n}\nresult, pair = bpe_merge_step(words)\nprint(f\"Merged pair: {pair}\")\nfor word, tokens in result.items():\n    print(f\"  {word}: {tokens}\")\n# Expected best pair: ('e', 's') with frequency 9\n",
+    "solution": "def bpe_merge_step(word_tokens: dict[str, list[str]]) -> tuple[dict[str, list[str]], tuple[str, str]]:\n    \"\"\"Perform one BPE merge step.\"\"\"\n    # Step 1: Count all adjacent pairs weighted by word frequency\n    pair_freq = {}\n    for word_key, tokens in word_tokens.items():\n        freq = int(word_key.split('_')[-1])\n        for i in range(len(tokens) - 1):\n            pair = (tokens[i], tokens[i + 1])\n            pair_freq[pair] = pair_freq.get(pair, 0) + freq\n    \n    if not pair_freq:\n        return word_tokens, ('', '')\n    \n    # Step 2: Find the most frequent pair\n    best_pair = max(pair_freq, key=pair_freq.get)\n    \n    # Step 3: Merge all occurrences of the best pair\n    merged = {}\n    for word_key, tokens in word_tokens.items():\n        new_tokens = []\n        i = 0\n        while i < len(tokens):\n            if i < len(tokens) - 1 and (tokens[i], tokens[i + 1]) == best_pair:\n                new_tokens.append(tokens[i] + tokens[i + 1])\n                i += 2\n            else:\n                new_tokens.append(tokens[i])\n                i += 1\n        merged[word_key] = new_tokens\n    \n    return merged, best_pair\n",
+    "hints": [
+      "Parse the word frequency from the key: `freq = int(word_key.split('_')[-1])`. Then for each word, iterate through adjacent pairs `(tokens[i], tokens[i+1])` and add `freq` to that pair's count.",
+      "Use `max(pair_freq, key=pair_freq.get)` to find the most frequent pair.",
+      "To merge: iterate through each word's tokens. When you see `tokens[i]` and `tokens[i+1]` matching the best pair, combine them into one token and skip ahead by 2. Otherwise, keep the token and advance by 1."
+    ],
+    "testCases": [
+      {
+        "input": "{'low_5': ['l', 'o', 'w'], 'lower_2': ['l', 'o', 'w', 'e', 'r'], 'newest_6': ['n', 'e', 'w', 'e', 's', 't'], 'widest_3': ['w', 'i', 'd', 'e', 's', 't']}",
+        "expected": "Best pair: ('e', 's'), merged 'newest_6': ['n', 'e', 'w', 'es', 't'], 'widest_3': ['w', 'i', 'd', 'es', 't']"
+      },
+      {
+        "input": "{'ab_3': ['a', 'b', 'c'], 'abc_2': ['a', 'b', 'c', 'd']}",
+        "expected": "Best pair: ('a', 'b'), merged 'ab_3': ['ab', 'c'], 'abc_2': ['ab', 'c', 'd']"
+      },
+      {
+        "input": "{'x_1': ['x']}",
+        "expected": "No pairs to merge, returns unchanged"
+      }
+    ]
+  },
+  {
+    "id": "tokenization-drill-04",
+    "title": "📦 Drill 4: Build a Vocabulary — Stocking the Full Shelf",
+    "description": "Put it all together! Implement `build_vocab` that takes a corpus (list of sentences) and a desired vocab size, then builds a BPE vocabulary by: (1) tokenizing into words, (2) splitting each word into characters, (3) repeatedly running BPE merges until the vocab reaches the target size. Return the final vocabulary as a sorted list of tokens. This is the full chop-shop assembly line!",
+    "language": "python",
+    "starterCode": "def build_vocab(corpus: list[str], vocab_size: int) -> list[str]:\n    \"\"\"Build a BPE vocabulary from a corpus.\n    \n    Steps:\n    1. Tokenize corpus into words, count word frequencies\n    2. Split each word into characters (initial tokens)\n    3. Base vocab = set of all unique characters\n    4. Repeatedly merge the most frequent pair until vocab_size is reached\n    5. Return sorted list of all tokens in vocabulary\n    \n    Args:\n        corpus: List of sentences.\n        vocab_size: Target vocabulary size.\n    Returns:\n        Sorted list of vocabulary tokens.\n    \"\"\"\n    # TODO: Your code here\n    pass\n\n\n# Test it out!\ncorpus = [\n    \"low low low low low\",\n    \"lower lower\",\n    \"newest newest newest newest newest newest\",\n    \"widest widest widest\"\n]\nvocab = build_vocab(corpus, 20)\nprint(f\"Vocab ({len(vocab)} tokens): {vocab}\")\n",
+    "solution": "import re\n\ndef build_vocab(corpus: list[str], vocab_size: int) -> list[str]:\n    \"\"\"Build a BPE vocabulary from a corpus.\"\"\"\n    # Step 1: Get word frequencies\n    word_freq = {}\n    for sentence in corpus:\n        words = re.findall(r'[a-zA-Z]+', sentence.lower())\n        for word in words:\n            word_freq[word] = word_freq.get(word, 0) + 1\n    \n    # Step 2: Split each word into characters\n    word_tokens = {}\n    for word, freq in word_freq.items():\n        word_tokens[word] = (list(word), freq)\n    \n    # Step 3: Base vocabulary = all unique characters\n    vocab = set()\n    for word in word_freq:\n        vocab.update(list(word))\n    \n    # Step 4: BPE merge loop\n    merges = []\n    while len(vocab) < vocab_size:\n        # Count adjacent pairs\n        pair_freq = {}\n        for word, (tokens, freq) in word_tokens.items():\n            for i in range(len(tokens) - 1):\n                pair = (tokens[i], tokens[i + 1])\n                pair_freq[pair] = pair_freq.get(pair, 0) + freq\n        \n        if not pair_freq:\n            break\n        \n        # Find best pair\n        best_pair = max(pair_freq, key=pair_freq.get)\n        new_token = best_pair[0] + best_pair[1]\n        \n        # Add to vocab\n        vocab.add(new_token)\n        merges.append(best_pair)\n        \n        # Merge in all words\n        for word in word_tokens:\n            tokens, freq = word_tokens[word]\n            new_tokens = []\n            i = 0\n            while i < len(tokens):\n                if i < len(tokens) - 1 and (tokens[i], tokens[i + 1]) == best_pair:\n                    new_tokens.append(new_token)\n                    i += 2\n                else:\n                    new_tokens.append(tokens[i])\n                    i += 1\n            word_tokens[word] = (new_tokens, freq)\n    \n    return sorted(vocab)\n",
+    "hints": [
+      "Start by counting word frequencies across all sentences using `re.findall(r'[a-zA-Z]+', sentence.lower())`. Store as `{word: count}`.",
+      "Initialize each word as a list of characters: `list(word)`. Your base vocabulary is the set of all unique characters across all words.",
+      "The BPE loop: count pair frequencies (weighted by word count), find the max pair, create a new token by concatenating, add to vocab, and merge in all word token lists. Stop when `len(vocab) >= vocab_size` or no pairs remain.",
+      "The merge logic is the same as Drill 3: scan left to right, when you see the best pair, combine and skip ahead by 2."
+    ],
+    "testCases": [
+      {
+        "input": "corpus=['low low lower'], vocab_size=10",
+        "expected": "Vocab contains base characters plus merged tokens like 'lo', 'low'"
+      },
+      {
+        "input": "corpus=['aaa bbb aaa'], vocab_size=5",
+        "expected": "Vocab includes 'a', 'b' and possibly 'aa' or 'bb'"
+      },
+      {
+        "input": "corpus=['the cat sat on the mat'], vocab_size=15",
+        "expected": "Vocab includes all unique characters plus the most frequent merged pairs like 'th', 'at'"
+      }
+    ]
+  }
+]

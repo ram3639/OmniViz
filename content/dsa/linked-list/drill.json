@@ -1,0 +1,157 @@
+/**
+ * drill.json — Linked List Module ("Linked List Treasure Hunt")
+ *
+ * 4 Python coding drills with progressive difficulty:
+ *   1. Traverse and print the treasure trail
+ *   2. Insert a clue at a specific position
+ *   3. Delete a clue from the hunt
+ *   4. Reverse the entire treasure trail
+ *
+ * Each drill includes a Node class, starter code, hints, solution, and test cases.
+ */
+[
+  {
+    "id": "ll-drill-01-traverse",
+    "title": "Traverse the Treasure Trail",
+    "description": "Every treasure hunter needs to follow the trail from start to finish! 🗺️\n\nGiven the head of a linked list, traverse it and return a list of all node values in order. If the list is empty (head is None), return an empty list.\n\nThis is the most fundamental linked list operation — if you can't follow the clues, you'll never find the treasure!",
+    "language": "python",
+    "starterCode": "class Node:\n    def __init__(self, data):\n        self.data = data\n        self.next = None\n\ndef traverse(head):\n    \"\"\"\n    Traverse the linked list and return all values as a list.\n    \n    Args:\n        head: The first node of the linked list (or None).\n    Returns:\n        A list of values in the linked list, in order.\n    \"\"\"\n    # 🏴‍☠️ Start your treasure hunt here!\n    # Hint: follow the 'next' pointers until you hit None\n    pass\n",
+    "solution": "class Node:\n    def __init__(self, data):\n        self.data = data\n        self.next = None\n\ndef traverse(head):\n    result = []\n    current = head\n    while current is not None:\n        result.append(current.data)\n        current = current.next\n    return result\n",
+    "hints": [
+      "Start by creating an empty list to collect the values and a variable `current` set to `head`.",
+      "Use a `while` loop that continues as long as `current is not None`.",
+      "Inside the loop, append `current.data` to your result list, then move to the next node with `current = current.next`.",
+      "After the loop ends, return the result list. Don't forget the edge case — if head is None, the loop never runs and you return an empty list automatically!"
+    ],
+    "testCases": [
+      {
+        "input": "build_list([1, 2, 3, 4, 5])",
+        "expected": "[1, 2, 3, 4, 5]"
+      },
+      {
+        "input": "build_list([42])",
+        "expected": "[42]"
+      },
+      {
+        "input": "build_list([])",
+        "expected": "[]"
+      },
+      {
+        "input": "build_list([10, 20, 30])",
+        "expected": "[10, 20, 30]"
+      }
+    ]
+  },
+  {
+    "id": "ll-drill-02-insert",
+    "title": "Insert a Clue at Position K",
+    "description": "The treasure hunt organizer wants to add a new clue at a specific position in the trail! 📌\n\nGiven the head of a linked list, a value, and a position (0-indexed), insert a new node with the given value at that position. Return the head of the modified list.\n\n- Position 0 means insert at the head (new starting clue!).\n- If position equals the length of the list, insert at the tail.\n- Assume position is always valid (0 ≤ position ≤ length).\n\nRemember: inserting in the middle means rewiring pointers — not shifting elements!",
+    "language": "python",
+    "starterCode": "class Node:\n    def __init__(self, data):\n        self.data = data\n        self.next = None\n\ndef insert_at_position(head, value, position):\n    \"\"\"\n    Insert a new node with 'value' at the given position.\n    \n    Args:\n        head: The first node of the linked list (or None).\n        value: The data for the new node.\n        position: 0-indexed position to insert at.\n    Returns:\n        The head of the modified linked list.\n    \"\"\"\n    # 🗺️ Plant a new clue in the treasure trail!\n    pass\n",
+    "solution": "class Node:\n    def __init__(self, data):\n        self.data = data\n        self.next = None\n\ndef insert_at_position(head, value, position):\n    new_node = Node(value)\n    \n    # Special case: insert at head\n    if position == 0:\n        new_node.next = head\n        return new_node\n    \n    # Traverse to the node just BEFORE the target position\n    current = head\n    for i in range(position - 1):\n        current = current.next\n    \n    # Rewire pointers\n    new_node.next = current.next\n    current.next = new_node\n    \n    return head\n",
+    "hints": [
+      "First, create the new node. Then handle the special case: if position is 0, point new_node.next to the current head and return new_node as the new head.",
+      "For other positions, you need to traverse to the node at index `position - 1` (the node BEFORE where you want to insert).",
+      "Use a for loop: `for i in range(position - 1): current = current.next` to reach the predecessor node.",
+      "Rewire in this order: (1) `new_node.next = current.next` (new clue points to what comes after), (2) `current.next = new_node` (previous clue now points to new one). Order matters — if you do step 2 first, you lose the reference to the rest of the list!"
+    ],
+    "testCases": [
+      {
+        "input": "insert_at_position(build_list([1, 2, 3]), 99, 0)",
+        "expected": "[99, 1, 2, 3]"
+      },
+      {
+        "input": "insert_at_position(build_list([1, 2, 3]), 99, 3)",
+        "expected": "[1, 2, 3, 99]"
+      },
+      {
+        "input": "insert_at_position(build_list([1, 2, 3]), 99, 1)",
+        "expected": "[1, 99, 2, 3]"
+      },
+      {
+        "input": "insert_at_position(build_list([]), 42, 0)",
+        "expected": "[42]"
+      },
+      {
+        "input": "insert_at_position(build_list([10, 30]), 20, 1)",
+        "expected": "[10, 20, 30]"
+      }
+    ]
+  },
+  {
+    "id": "ll-drill-03-delete",
+    "title": "Delete a Clue from the Hunt",
+    "description": "One of the clue cards has been compromised! 🕵️ Time to remove it from the trail.\n\nGiven the head of a linked list and a target value, delete the FIRST node that contains that value. Return the head of the modified list.\n\n- If the target is in the head node, update the head.\n- If the target is not found, return the list unchanged.\n- Don't worry about duplicates — just delete the first occurrence.\n\nRemember: deletion means bypassing a node by rewiring the previous node's pointer!",
+    "language": "python",
+    "starterCode": "class Node:\n    def __init__(self, data):\n        self.data = data\n        self.next = None\n\ndef delete_node(head, target):\n    \"\"\"\n    Delete the first node with the given target value.\n    \n    Args:\n        head: The first node of the linked list (or None).\n        target: The value to search for and delete.\n    Returns:\n        The head of the modified linked list.\n    \"\"\"\n    # 🧹 Remove the compromised clue card!\n    pass\n",
+    "solution": "class Node:\n    def __init__(self, data):\n        self.data = data\n        self.next = None\n\ndef delete_node(head, target):\n    # Edge case: empty list\n    if head is None:\n        return None\n    \n    # Special case: target is in the head node\n    if head.data == target:\n        return head.next\n    \n    # Traverse to find the node BEFORE the target\n    current = head\n    while current.next is not None:\n        if current.next.data == target:\n            # Bypass the target node\n            current.next = current.next.next\n            return head\n        current = current.next\n    \n    # Target not found — return list unchanged\n    return head\n",
+    "hints": [
+      "Handle edge cases first: if head is None, return None. If the head node itself holds the target, return head.next.",
+      "For other cases, traverse the list looking ONE node ahead: check `current.next.data == target`.",
+      "Why look ahead? Because to delete a node, you need a reference to the node BEFORE it (to rewire the pointer).",
+      "When you find the target, bypass it: `current.next = current.next.next`. This skips over the target node. If you reach the end without finding the target, just return head unchanged."
+    ],
+    "testCases": [
+      {
+        "input": "delete_node(build_list([1, 2, 3, 4]), 3)",
+        "expected": "[1, 2, 4]"
+      },
+      {
+        "input": "delete_node(build_list([1, 2, 3, 4]), 1)",
+        "expected": "[2, 3, 4]"
+      },
+      {
+        "input": "delete_node(build_list([1, 2, 3, 4]), 4)",
+        "expected": "[1, 2, 3]"
+      },
+      {
+        "input": "delete_node(build_list([1, 2, 3, 4]), 99)",
+        "expected": "[1, 2, 3, 4]"
+      },
+      {
+        "input": "delete_node(build_list([42]), 42)",
+        "expected": "[]"
+      },
+      {
+        "input": "delete_node(build_list([]), 5)",
+        "expected": "[]"
+      }
+    ]
+  },
+  {
+    "id": "ll-drill-04-reverse",
+    "title": "Reverse the Treasure Trail",
+    "description": "Plot twist! 🔄 The treasure hunt needs to run BACKWARDS. The last clue becomes the first, and the starting clue becomes the final one.\n\nGiven the head of a linked list, reverse it in-place and return the new head (which was the old tail).\n\n- Do it iteratively using three pointers: `prev`, `current`, and `next_node`.\n- Don't create new nodes — just reverse the direction of all the arrows!\n- An empty list or single-node list should return as-is.\n\nThis is a classic interview question. Nail this, and you've earned your treasure! 🏆",
+    "language": "python",
+    "starterCode": "class Node:\n    def __init__(self, data):\n        self.data = data\n        self.next = None\n\ndef reverse_list(head):\n    \"\"\"\n    Reverse the linked list in-place.\n    \n    Args:\n        head: The first node of the linked list (or None).\n    Returns:\n        The new head of the reversed linked list.\n    \"\"\"\n    # 🔄 Flip the treasure trail!\n    # You'll need three pointers: prev, current, next_node\n    pass\n",
+    "solution": "class Node:\n    def __init__(self, data):\n        self.data = data\n        self.next = None\n\ndef reverse_list(head):\n    prev = None\n    current = head\n    \n    while current is not None:\n        # Save the next node before we break the link\n        next_node = current.next\n        # Reverse the arrow — point current backwards\n        current.next = prev\n        # Move prev and current one step forward\n        prev = current\n        current = next_node\n    \n    # prev is now the new head (current is None)\n    return prev\n",
+    "hints": [
+      "Initialize two pointers: `prev = None` and `current = head`. The idea is to reverse each arrow as you go.",
+      "In each iteration: (1) Save `current.next` in a temp variable `next_node` (you'll need it!), (2) Reverse the pointer: `current.next = prev`.",
+      "After reversing, advance both pointers: `prev = current`, then `current = next_node`. This slides your 'window' one node forward.",
+      "When the loop ends, `current` is None and `prev` points to the last node you visited — which is the new head! Return `prev`. Visualize it: you're flipping each arrow one at a time, like reversing a chain of dominoes. 🎯"
+    ],
+    "testCases": [
+      {
+        "input": "reverse_list(build_list([1, 2, 3, 4, 5]))",
+        "expected": "[5, 4, 3, 2, 1]"
+      },
+      {
+        "input": "reverse_list(build_list([1]))",
+        "expected": "[1]"
+      },
+      {
+        "input": "reverse_list(build_list([]))",
+        "expected": "[]"
+      },
+      {
+        "input": "reverse_list(build_list([10, 20]))",
+        "expected": "[20, 10]"
+      },
+      {
+        "input": "reverse_list(build_list([7, 14, 21, 28]))",
+        "expected": "[28, 21, 14, 7]"
+      }
+    ]
+  }
+]

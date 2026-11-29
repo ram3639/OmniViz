@@ -24,6 +24,7 @@ import DashboardPage from './components/dashboard/DashboardPage';
 import { ModulePage as ModulePageInner } from './components/learn';
 import CustomAlgoStudio from './components/studio/CustomAlgoStudio';
 import QuizGenerator from './components/quiz/QuizGenerator';
+import AdminPanel from './components/admin/AdminPanel';
 import './styles/globals.css';
 
 /**
@@ -62,20 +63,12 @@ function QuizGeneratorPage() {
 }
 
 /**
- * AdminPanelPage — placeholder for the Admin Panel.
- * Will contain user management, config, model hub, backup/restore.
+ * AdminPanelPage — Full admin panel with user management, config, model hub.
  */
 function AdminPanelPage() {
   return (
     <AppShell>
-      <div style={{ padding: '32px' }}>
-        <h1 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '12px' }}>
-          ⚙️ Admin Panel
-        </h1>
-        <p style={{ color: 'var(--text-secondary)' }}>
-          User management, configuration, and system tools. Coming in Phase 0D (Task 46).
-        </p>
-      </div>
+      <AdminPanel />
     </AppShell>
   );
 }

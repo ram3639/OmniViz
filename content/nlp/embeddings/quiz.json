@@ -1,0 +1,96 @@
+/**
+ * quiz.json — Word Embeddings Module ("Embedding Nightclub")
+ *
+ * 8 MCQ questions covering embeddings, vector spaces, similarity metrics,
+ * and word2vec. Comedy concept: Words are nightclub partygoers finding their vibe.
+ */
+[
+  {
+    "question": "🎵 A word walks into the Embedding Nightclub and gets assigned a 10,000-dimensional vector with exactly one '1' and all other values '0'. What encoding scheme is this?",
+    "options": [
+      "Word2Vec embedding",
+      "One-hot encoding",
+      "GloVe embedding",
+      "TF-IDF weighting"
+    ],
+    "correct": 1,
+    "explanation": "One-hot encoding gives each word a sparse vector with a single 1 at its unique index position. It's like giving every partygoer a jersey number — unique but meaningless. The huge problem? ALL words are equally distant from each other. 'King' and 'queen' are just as far apart as 'king' and 'banana'. No semantic information is captured whatsoever. That's why we need dense embeddings!"
+  },
+  {
+    "question": "💃 At the Embedding Nightclub, two words have a cosine similarity of 0.95. What does this tell us about their relationship?",
+    "options": [
+      "They appear exactly 95% of the time together in the training corpus",
+      "Their embedding vectors point in nearly the same direction — they're semantically very similar",
+      "One word contains 95% of the letters of the other word",
+      "They are antonyms with high negative correlation"
+    ],
+    "correct": 1,
+    "explanation": "Cosine similarity measures the angle between two vectors, not co-occurrence frequency! A score of 0.95 means the vectors point in nearly the same direction (angle ≈ 18°), indicating high semantic similarity. Think of it as two dancers facing the same direction on the dance floor — they share the same vibe. Cosine similarity ranges from -1 (opposite directions) to 1 (identical direction)."
+  },
+  {
+    "question": "🧠 In Word2Vec's Skip-gram architecture, what is the training objective?",
+    "options": [
+      "Given a context window of words, predict the center word",
+      "Given a center word, predict the surrounding context words",
+      "Given a sentence, predict the next sentence",
+      "Given two words, predict their cosine similarity score"
+    ],
+    "correct": 1,
+    "explanation": "Skip-gram is the 'solo artist' of Word2Vec — it takes ONE center word and tries to predict its surrounding context words. It's like a DJ spotlighting one dancer and asking 'who's dancing near this person?' The other variant, CBOW, does the opposite: given the surrounding context, predict the center word. Skip-gram creates more training examples per word, making it better for rare words."
+  },
+  {
+    "question": "✨ The legendary equation king − man + woman ≈ queen works because embeddings encode relationships as:",
+    "options": [
+      "Scalar distances between individual dimensions",
+      "Consistent directional offsets in vector space",
+      "Hash collisions in the embedding lookup table",
+      "Random noise that happens to align for common words"
+    ],
+    "correct": 1,
+    "explanation": "This is the crown jewel of word embeddings! The vector from 'man' to 'king' (the 'royalty' direction) is approximately parallel to the vector from 'woman' to 'queen'. So subtracting 'man' and adding 'woman' effectively swaps the gender component while keeping the royalty component. These consistent directional offsets emerge naturally from training on large text corpora — the nightclub's layout captures real-world relationships!"
+  },
+  {
+    "question": "🗺️ You use t-SNE to visualize 300-dimensional word embeddings in 2D and notice that 'cat', 'dog', and 'hamster' form a tight cluster. Which conclusion is valid?",
+    "options": [
+      "The exact distances between them in 2D accurately reflect their distances in 300D",
+      "These words are semantically related and are neighbors in the original high-dimensional space",
+      "These three words have identical embedding vectors",
+      "t-SNE failed to separate these words properly — they should be spread apart"
+    ],
+    "correct": 1,
+    "explanation": "t-SNE preserves LOCAL neighborhood structure — if words are close in 300D, they'll cluster together in 2D. So the cluster tells us these animal words are genuinely neighbors in embedding space. However, the EXACT distances in the 2D plot are NOT reliable for measuring similarity — t-SNE distorts global distances. Use it for spotting clusters, not for precise distance measurements. It's the drone camera view of the nightclub — great for seeing who's hanging out together, bad for measuring exact distances."
+  },
+  {
+    "question": "🧩 FastText has a superpower that Word2Vec and GloVe lack. What is it?",
+    "options": [
+      "It produces contextual embeddings that change based on the sentence",
+      "It can generate embeddings for out-of-vocabulary words using character n-grams (subwords)",
+      "It uses transformer attention mechanisms for better accuracy",
+      "It trains 100x faster than any other embedding method"
+    ],
+    "correct": 1,
+    "explanation": "FastText's party trick is subword embeddings! It breaks words into character n-grams (e.g., 'embedding' → 'emb', 'mbe', 'bed', 'edd', ...) and learns vectors for each. For an unknown word like 'embeddingtastic', it averages the vectors of its known subword components. Word2Vec and GloVe are stumped by OOV (out-of-vocabulary) words — they simply can't create vectors for words they haven't seen. FastText handles typos, slang, and new words like a champ!"
+  },
+  {
+    "question": "📐 Two one-hot encoded word vectors always have a cosine similarity of:",
+    "options": [
+      "1.0 (they're always identical)",
+      "0.5 (they're always half-similar)",
+      "0.0 (they're always orthogonal / perpendicular)",
+      "It depends on how semantically related the words are"
+    ],
+    "correct": 2,
+    "explanation": "One-hot vectors are ALWAYS orthogonal (perpendicular) to each other — their cosine similarity is always 0. Each word's '1' is in a different dimension, so there's zero overlap. 'King' and 'queen' get 0. 'King' and 'banana' also get 0. It's the ultimate party failure — everyone's a stranger. This is precisely WHY we need dense embeddings: to give similar words similar (non-zero) vectors so cosine similarity can actually detect relationships."
+  },
+  {
+    "question": "🌟 You're choosing between CBOW and Skip-gram for training word embeddings on a dataset with many rare technical terms. Which should you pick and why?",
+    "options": [
+      "CBOW — it's always better because it trains faster",
+      "Skip-gram — it creates more training examples per word, giving rare words better representations",
+      "Neither — you should use one-hot encoding for technical terms",
+      "CBOW — averaging context vectors smooths out noise from rare words"
+    ],
+    "correct": 1,
+    "explanation": "Skip-gram is the champion for rare words! For each occurrence of a rare word, Skip-gram creates multiple training pairs (one for each context word), giving the model more chances to learn a good vector. CBOW averages context vectors to predict the center word, which works great for frequent words but can dilute the signal for rare ones. It's like the difference between giving a shy dancer multiple solo spotlights (Skip-gram) vs. having them blend into the crowd (CBOW). For rare technical jargon, those extra training pairs are crucial!"
+  }
+]

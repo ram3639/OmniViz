@@ -1,0 +1,95 @@
+/**
+ * quiz.json — A* Search Algorithm Quiz
+ * Comedy Concept: "A* Cheese-Radar Robot"
+ * 8 MCQ questions covering A* algorithm, heuristics, optimality, and comparisons.
+ */
+[
+  {
+    "question": "Robo-Rat uses A* to find cheese. The formula f(n) = g(n) + h(n) means:",
+    "options": [
+      "f = fuel remaining + hunger level",
+      "f = cost from start to n + estimated cost from n to goal",
+      "f = estimated cost from start to n + cost from n to goal",
+      "f = total nodes visited + total nodes remaining"
+    ],
+    "correct": 1,
+    "explanation": "In A*, g(n) is the *actual* cost from the start to node n (how far Robo-Rat has walked), and h(n) is the *estimated* cost from n to the goal (what the cheese radar says). f(n) = g(n) + h(n) gives the estimated total cost of the best path through n. It's like checking your odometer (g) plus your GPS estimate (h) to plan the cheapest road trip to the cheese shop! 🧀"
+  },
+  {
+    "question": "What does it mean for a heuristic to be 'admissible'?",
+    "options": [
+      "It always overestimates the true cost to the goal",
+      "It never overestimates the true cost to the goal",
+      "It equals the exact cost to the goal",
+      "It runs in O(1) time"
+    ],
+    "correct": 1,
+    "explanation": "An admissible heuristic NEVER overestimates — it's always optimistic (or exactly right). Think of Robo-Rat's cheese radar: it might say 'cheese is 8 steps away' when it's actually 10 (walls in the way), but it will never say '15 steps' when it's only 10. This optimism is crucial — it guarantees A* won't skip over optimal paths thinking they're too expensive. Manhattan distance on a grid is admissible because walls only make paths longer, never shorter! 📡"
+  },
+  {
+    "question": "Robo-Rat is at position (2, 3) and the cheese is at (5, 7). What is the Manhattan distance?",
+    "options": [
+      "5",
+      "7",
+      "12",
+      "25"
+    ],
+    "correct": 1,
+    "explanation": "Manhattan distance = |2-5| + |3-7| = 3 + 4 = 7. It's called 'Manhattan' because it measures distance like a taxi navigating a grid of streets — only horizontal and vertical moves, no sneaky diagonals! 🚕 Robo-Rat's radar says '7 steps minimum to cheese,' and since Manhattan distance is admissible, the actual path might be 7 or more (if walls get in the way), but never less."
+  },
+  {
+    "question": "Why does A* use a priority queue (min-heap) for the open set?",
+    "options": [
+      "Because alphabetical order is boring",
+      "To ensure nodes are explored in FIFO order",
+      "To efficiently retrieve the node with the lowest f(n) value",
+      "To store nodes in order of their g(n) values only"
+    ],
+    "correct": 2,
+    "explanation": "A* always needs to expand the most promising node — the one with the lowest f(n). A priority queue (min-heap) lets us extract the minimum f-value in O(log n) time. Without it, we'd need O(n) time to scan the entire list each time, and Robo-Rat would be searching for cheese until retirement! ⚡ The heap keeps the 'VIP cheese line' organized — lowest f goes first, always."
+  },
+  {
+    "question": "What happens if Robo-Rat uses h(n) = 0 for all nodes (radar is broken, reads zero everywhere)?",
+    "options": [
+      "A* becomes Depth-First Search",
+      "A* becomes Breadth-First Search / Dijkstra's algorithm",
+      "A* will find suboptimal paths",
+      "A* will crash with a division by zero error"
+    ],
+    "correct": 1,
+    "explanation": "If h(n) = 0 for all nodes, then f(n) = g(n) + 0 = g(n). A* only looks at the actual cost from start — which is exactly what Dijkstra's algorithm does (and for uniform costs, Dijkstra's behaves like BFS)! The cheese radar is admissible (0 never overestimates anything), so A* still finds the optimal path, but it explores as many nodes as BFS since it has zero guidance. Broken radar = blind robot = slow cheese detection. 🤖💤"
+  },
+  {
+    "question": "Robo-Rat discovers two paths to the same node: Path A with g=5 and Path B with g=8. What should A* do?",
+    "options": [
+      "Keep both paths and explore them in parallel",
+      "Keep Path A (lower g) and discard Path B",
+      "Keep Path B (higher g) because more steps = more cheese",
+      "Average them and use g=6.5"
+    ],
+    "correct": 1,
+    "explanation": "When A* finds a cheaper way to reach a node (lower g-value), it updates the node's g-score and parent pointer. Path A costs only 5 to reach this node vs Path B's 8, so Path A is strictly better — same destination, less energy spent. A* keeps the best g-value and uses it to compute a more accurate f = g + h. No point keeping the scenic route when Robo-Rat's batteries are limited! 🔋"
+  },
+  {
+    "question": "Which of the following is TRUE about A* with an admissible and consistent heuristic?",
+    "options": [
+      "It may explore more nodes than BFS",
+      "It guarantees finding the shortest path and never re-opens closed nodes",
+      "It guarantees finding a path, but not necessarily the shortest one",
+      "It has lower space complexity than BFS"
+    ],
+    "correct": 1,
+    "explanation": "With an admissible AND consistent heuristic, A* gets two superpowers: (1) Optimality — it always finds the shortest path, and (2) Efficiency — once a node is in the closed set, it never needs to be re-opened (because consistency ensures we always reach nodes via their optimal path first). This is the gold standard! 🥇 Note: A* typically explores *fewer* nodes than BFS (not more), but its worst-case space complexity is the same O(b^d). Robo-Rat with a calibrated radar is an unstoppable cheese-seeking missile! 🚀"
+  },
+  {
+    "question": "Greedy Best-First Search uses only h(n) to pick the next node (ignoring g(n)). Compared to A*, what's the downside?",
+    "options": [
+      "Greedy is slower than A*",
+      "Greedy always explores more nodes than A*",
+      "Greedy may find suboptimal paths — it chases the radar blindly without tracking distance walked",
+      "Greedy cannot handle grids with walls"
+    ],
+    "correct": 2,
+    "explanation": "Greedy Best-First Search is like Robo-Rat ONLY trusting its cheese radar: 'The radar says go RIGHT, so I go RIGHT!' It ignores how far it has already traveled (g). This can lead to paths that look good early (low h) but end up being longer overall. Imagine the radar pointing through a wall — Greedy would run along the wall looking for a way around, potentially taking a massive detour. A* avoids this trap by considering BOTH g and h: 'Yes, the radar says go right, but I've already walked 50 steps this way... maybe that left turn was better.' Balance is key! ⚖️"
+  }
+]

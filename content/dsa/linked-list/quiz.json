@@ -1,0 +1,96 @@
+/**
+ * quiz.json — Linked List Module ("Linked List Treasure Hunt")
+ *
+ * 8 MCQ questions covering linked list concepts, operations, time complexity,
+ * and edge cases. Uses the treasure hunt metaphor for fun explanations.
+ */
+[
+  {
+    "question": "In a singly linked list, what does each node contain?",
+    "options": [
+      "Only the data value",
+      "Data and a pointer to the next node",
+      "Data and pointers to both the next and previous nodes",
+      "Data and an index number"
+    ],
+    "correct": 1,
+    "explanation": "Each node in a singly linked list is like a treasure hunt clue card with two sides: the DATA (the clue itself) and the NEXT pointer (telling you where the next clue is hidden). Unlike a doubly linked list, there's no 'previous' pointer — you can only follow the trail forward! 🏴‍☠️"
+  },
+  {
+    "question": "What is the time complexity of inserting a node at the HEAD of a singly linked list?",
+    "options": [
+      "O(n)",
+      "O(log n)",
+      "O(1)",
+      "O(n²)"
+    ],
+    "correct": 2,
+    "explanation": "Inserting at the head is O(1) — constant time, baby! 🎉 You just create a new node, point it to the current head, and update the head reference. Three quick moves, no matter how long the list is. It's like planting a new starting clue right at the entrance — you don't need to walk through the entire treasure hunt to do it!"
+  },
+  {
+    "question": "You need to access the 5th element. Which data structure gives you faster access?",
+    "options": [
+      "Singly linked list — O(1) access",
+      "Array — O(1) access via index",
+      "Both take O(n) time",
+      "Both take O(1) time"
+    ],
+    "correct": 1,
+    "explanation": "Arrays support random access — arr[4] takes you straight to the 5th element in O(1) time. It's like having numbered lockers! 🗄️ With a linked list, you'd need to follow pointers from the head, one node at a time — O(n). It's the difference between teleporting to clue #5 vs. walking through every clue before it."
+  },
+  {
+    "question": "What happens if you lose the reference to the HEAD of a linked list (and have no other references to any nodes)?",
+    "options": [
+      "Nothing — you can still access nodes by index",
+      "Only the first node is lost",
+      "The entire list is lost and becomes unreachable",
+      "The list automatically repairs itself"
+    ],
+    "correct": 2,
+    "explanation": "If you lose the head pointer, the ENTIRE list becomes unreachable! 😱 It's like losing the first clue in a treasure hunt — without it, you can't find clue #2, which means you can't find clue #3, and so on. In garbage-collected languages like Python, all those orphaned nodes get cleaned up. The treasure is gone forever! 💀"
+  },
+  {
+    "question": "When deleting a node from the MIDDLE of a singly linked list (and you already have a reference to the node before it), what is the time complexity?",
+    "options": [
+      "O(n) — you need to shift elements",
+      "O(1) — just rewire one pointer",
+      "O(log n) — binary search to find it",
+      "O(n) — you need to traverse to find the node before it"
+    ],
+    "correct": 1,
+    "explanation": "If you already have a reference to the previous node, deletion is O(1)! You just set prev.next = target.next — one pointer rewire and the node is bypassed. No shifting required, unlike arrays where deleting from the middle forces every subsequent element to slide over. It's like removing a clue card from the trail and taping the chain back together! ✂️🔗"
+  },
+  {
+    "question": "What is the main disadvantage of a linked list compared to an array?",
+    "options": [
+      "Linked lists cannot store integers",
+      "Linked lists use more memory per element and don't support random access",
+      "Linked lists have a fixed size",
+      "Linked lists cannot be traversed"
+    ],
+    "correct": 1,
+    "explanation": "Linked lists use extra memory for storing the 'next' pointer in every single node — that's overhead! And unlike arrays, you can't jump to element #42 directly; you have to walk there step by step. It's the price of flexibility — a treasure hunt is an adventure, but sometimes you just want to open locker #42 immediately. 🏃‍♂️ vs 🚶"
+  },
+  {
+    "question": "To reverse a singly linked list iteratively, how many pointer variables do you typically need?",
+    "options": [
+      "1 — just current",
+      "2 — current and next",
+      "3 — prev, current, and next_node",
+      "4 — head, prev, current, and next"
+    ],
+    "correct": 2,
+    "explanation": "The classic reversal uses three pointers: 'prev' (starts at None), 'current' (starts at head), and 'next_node' (a temp to save current.next before we break the link). It's a beautiful three-pointer dance 💃: save the next, flip the arrow, then advance. When the music stops, 'prev' is your new head!"
+  },
+  {
+    "question": "You have a linked list: A → B → C → D → None. After executing `B.next = D`, what does the list look like?",
+    "options": [
+      "A → B → C → D → None",
+      "A → B → D → None (C is bypassed)",
+      "A → B → D → C → None",
+      "A → C → D → None (B is removed)"
+    ],
+    "correct": 1,
+    "explanation": "By setting B.next = D, you've made B skip over C and point directly to D. Node C still exists in memory, but it's no longer reachable from the list — it's been effectively deleted! The result is A → B → D → None. It's like removing a clue card from the treasure hunt — the chain continues without it. Poor C is left out in the cold! 🥶"
+  }
+]

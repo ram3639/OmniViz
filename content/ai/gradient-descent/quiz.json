@@ -1,0 +1,98 @@
+/**
+ * quiz.json — Gradient Descent MCQs
+ * Comedy Concept: "Blindfolded Mountain Hiker"
+ *
+ * 8 multiple-choice questions covering gradients, learning rates,
+ * convergence, local minima, and optimization strategies.
+ * Every wrong answer is a learning moment — and usually a funny one.
+ */
+[
+  {
+    "question": "Our blindfolded hiker feels the slope and walks downhill. In math terms, the gradient ∇f(x) points in the direction of ________.",
+    "options": [
+      "Steepest descent (downhill)",
+      "Steepest ascent (uphill)",
+      "Random direction",
+      "Perpendicular to the slope"
+    ],
+    "correct": 1,
+    "explanation": "The gradient ∇f(x) points in the direction of steepest ASCENT — that's why we NEGATE it! The hiker feels the uphill direction and walks the OPPOSITE way. The update rule x = x − α∇f(x) subtracts the gradient because we want to go downhill, not up."
+  },
+  {
+    "question": "What happens if the learning rate (α) is too large?",
+    "options": [
+      "The hiker takes forever but definitely reaches the valley",
+      "The hiker overshoots the valley and may bounce back and forth or diverge",
+      "The hiker gets better gradient estimates",
+      "The hiker finds the global minimum faster"
+    ],
+    "correct": 1,
+    "explanation": "A learning rate that's too large makes the hiker leap OVER the valley and land on the other side. They bounce back and forth like a blindfolded ping-pong ball — or worse, each bounce takes them HIGHER (divergence). It's like sprinting full speed when you should be tip-toeing near the valley floor."
+  },
+  {
+    "question": "What happens if the learning rate (α) is too small?",
+    "options": [
+      "The model diverges immediately",
+      "The model converges to a better solution than a larger learning rate",
+      "The model converges extremely slowly and may get stuck in shallow local minima",
+      "The model ignores the gradient entirely"
+    ],
+    "correct": 2,
+    "explanation": "With a tiny learning rate, the hiker takes microscopically small steps. They'll technically move downhill, but at a snail's pace — and they won't have enough momentum to escape shallow local minima. By the time they reach the valley, the sun has imploded. ☀️💥"
+  },
+  {
+    "question": "A local minimum is best described as:",
+    "options": [
+      "The absolute lowest point in the entire loss landscape",
+      "A point where the gradient is zero and the loss is lower than all nearby points, but NOT necessarily the lowest overall",
+      "A point where the learning rate equals zero",
+      "Any point where the loss function is positive"
+    ],
+    "correct": 1,
+    "explanation": "A local minimum is a dip that's lower than its neighbors, but there might be a deeper valley elsewhere (the global minimum). Our blindfolded hiker reaches flat ground and celebrates — but they might be on a ledge, not the true valley floor. It's like finding a comfy chair and declaring you've found the best seat in the stadium."
+  },
+  {
+    "question": "What does momentum do in gradient descent?",
+    "options": [
+      "It decreases the learning rate over time",
+      "It accumulates velocity from past gradients, helping to push through small bumps and accelerate in consistent directions",
+      "It randomly perturbs the parameters to avoid local minima",
+      "It increases the batch size automatically"
+    ],
+    "correct": 1,
+    "explanation": "Momentum is like rolling a snowball downhill — it builds up speed! The velocity = β × previous_velocity + current_gradient. This accumulated motion helps the hiker blast through small bumps (local minima) and saddle points. With β = 0.9, the hiker remembers 90% of their previous direction. It's GPS-free navigation with style! ⛷️"
+  },
+  {
+    "question": "For the function f(x) = (x − 3)², what is the gradient at x = 7?",
+    "options": [
+      "4",
+      "8",
+      "16",
+      "-8"
+    ],
+    "correct": 1,
+    "explanation": "f'(x) = 2(x − 3). At x = 7: f'(7) = 2(7 − 3) = 2 × 4 = 8. The positive gradient means the slope goes UP to the right, so our hiker should step LEFT (toward x = 3, the minimum). The update x_new = 7 − α × 8 moves x to the left — exactly right!"
+  },
+  {
+    "question": "Which statement about saddle points is TRUE?",
+    "options": [
+      "They are always global minima",
+      "The gradient is zero at a saddle point, but it's neither a local minimum nor a local maximum — it curves up in some directions and down in others",
+      "They only exist in 1D functions",
+      "Gradient descent can never get stuck at a saddle point"
+    ],
+    "correct": 1,
+    "explanation": "A saddle point is like a mountain pass — it's the LOW point between two peaks, but it's also the HIGH point of the valley running perpendicular. The gradient is zero there, so our blindfolded hiker stops and thinks they've arrived. But they're on a ridge! In high-dimensional spaces, saddle points are WAY more common than local minima. Momentum and noise (from SGD) help escape them."
+  },
+  {
+    "question": "Why might you use a learning rate schedule (like cosine annealing or step decay) instead of a constant learning rate?",
+    "options": [
+      "Because constant learning rates always cause divergence",
+      "To start with large steps for fast progress, then switch to smaller steps for fine-tuning near the minimum",
+      "Because the gradient is only computed once",
+      "To make the model train in fewer epochs regardless of the loss landscape"
+    ],
+    "correct": 1,
+    "explanation": "A learning rate schedule is like a hiker who sprints down the mountain at first (big steps = fast progress), then slows to a careful walk near the valley floor (small steps = precision). A constant large rate might overshoot the bottom forever; a constant small rate wastes time on the initial descent. Schedules give you the best of both worlds — speed AND accuracy. 🏃➡️🚶"
+  }
+]

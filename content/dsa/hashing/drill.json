@@ -1,0 +1,94 @@
+/**
+ * drill.json — Hashing Module Coding Drills
+ * Comedy Concept: "Hashing Club Bouncer"
+ *
+ * 4 Python coding drills with progressive difficulty:
+ * 1. Implement a basic hash function (the bouncer's formula)
+ * 2. Insert with chaining (share the booth)
+ * 3. Search in a hash table (find the VIP)
+ * 4. Handle collisions with linear probing (try next door)
+ *
+ * Each drill includes starter code, solution, hints, and test cases.
+ */
+[
+  {
+    "id": "hash-drill-01",
+    "title": "The Bouncer's Formula — Basic Hash Function",
+    "description": "Every club needs a bouncer with a system. Implement a hash function that takes a string key and a table size, then returns an index. The formula: sum up all ASCII values of the characters, then mod by the table size. This is how our bouncer assigns booth numbers — deterministic, fast, and no arguments allowed!\n\nExample: hash_function('Bob', 8) → (66+111+98) % 8 = 275 % 8 = 3",
+    "language": "python",
+    "starterCode": "def hash_function(key: str, table_size: int) -> int:\n    \"\"\"Hash a string key to an index in range [0, table_size).\n    \n    Sum the ASCII (ord) values of each character,\n    then return the result modulo table_size.\n    \"\"\"\n    # TODO: Calculate the sum of ASCII values\n    # TODO: Return the sum modulo table_size\n    pass",
+    "solution": "def hash_function(key: str, table_size: int) -> int:\n    \"\"\"Hash a string key to an index in range [0, table_size).\n    \n    Sum the ASCII (ord) values of each character,\n    then return the result modulo table_size.\n    \"\"\"\n    ascii_sum = 0\n    for char in key:\n        ascii_sum += ord(char)\n    return ascii_sum % table_size",
+    "hints": [
+      "Use Python's built-in ord() function to get the ASCII value of a character. For example, ord('A') returns 65.",
+      "Loop through each character in the key string and keep a running total of ord(char).",
+      "After computing the total, use the modulo operator (%) with table_size to ensure the result fits within the table bounds."
+    ],
+    "testCases": [
+      { "input": "hash_function('Bob', 8)", "expected": "3" },
+      { "input": "hash_function('Eve', 8)", "expected": "0" },
+      { "input": "hash_function('Alice', 10)", "expected": "0" },
+      { "input": "hash_function('', 8)", "expected": "0" },
+      { "input": "hash_function('A', 5)", "expected": "0" }
+    ]
+  },
+  {
+    "id": "hash-drill-02",
+    "title": "Chain Gang — Insert with Chaining",
+    "description": "The bouncer's chill policy: if two guests hash to the same booth, they share it! Implement a hash table that uses **separate chaining** to handle collisions. Each slot in the table is a list. When inserting a key-value pair, hash the key to find the slot, then append (or update if key exists) in that slot's chain.\n\nYour HashTableChaining class should support insert(key, value) and get(key) operations.",
+    "language": "python",
+    "starterCode": "class HashTableChaining:\n    def __init__(self, size: int = 8):\n        self.size = size\n        self.table = [[] for _ in range(size)]\n    \n    def _hash(self, key: str) -> int:\n        \"\"\"Compute hash index for a key.\"\"\"\n        return sum(ord(c) for c in key) % self.size\n    \n    def insert(self, key: str, value) -> None:\n        \"\"\"Insert a key-value pair. Update value if key exists.\"\"\"\n        index = self._hash(key)\n        # TODO: Check if key already exists in chain, update if so\n        # TODO: Otherwise, append [key, value] to the chain\n        pass\n    \n    def get(self, key: str):\n        \"\"\"Retrieve value by key. Return None if not found.\"\"\"\n        index = self._hash(key)\n        # TODO: Search through the chain at this index\n        # TODO: Return the value if found, None otherwise\n        pass",
+    "solution": "class HashTableChaining:\n    def __init__(self, size: int = 8):\n        self.size = size\n        self.table = [[] for _ in range(size)]\n    \n    def _hash(self, key: str) -> int:\n        \"\"\"Compute hash index for a key.\"\"\"\n        return sum(ord(c) for c in key) % self.size\n    \n    def insert(self, key: str, value) -> None:\n        \"\"\"Insert a key-value pair. Update value if key exists.\"\"\"\n        index = self._hash(key)\n        chain = self.table[index]\n        for pair in chain:\n            if pair[0] == key:\n                pair[1] = value\n                return\n        chain.append([key, value])\n    \n    def get(self, key: str):\n        \"\"\"Retrieve value by key. Return None if not found.\"\"\"\n        index = self._hash(key)\n        chain = self.table[index]\n        for pair in chain:\n            if pair[0] == key:\n                return pair[1]\n        return None",
+    "hints": [
+      "Each slot self.table[index] is a list of [key, value] pairs. Loop through it to check if the key already exists.",
+      "For insert: iterate through the chain. If you find a matching key, update pair[1]. If the loop finishes without finding it, append a new [key, value].",
+      "For get: iterate through the chain at the hashed index. Return pair[1] when pair[0] matches the key. If nothing matches, return None."
+    ],
+    "testCases": [
+      { "input": "ht = HashTableChaining(8); ht.insert('Bob', 'VIP'); ht.get('Bob')", "expected": "'VIP'" },
+      { "input": "ht = HashTableChaining(8); ht.insert('Bob', 'VIP'); ht.insert('Bob', 'VVIP'); ht.get('Bob')", "expected": "'VVIP'" },
+      { "input": "ht = HashTableChaining(8); ht.get('Ghost')", "expected": "None" },
+      { "input": "ht = HashTableChaining(2); ht.insert('a', 1); ht.insert('c', 2); ht.get('a')", "expected": "1" },
+      { "input": "ht = HashTableChaining(2); ht.insert('a', 1); ht.insert('c', 2); ht.get('c')", "expected": "2" }
+    ]
+  },
+  {
+    "id": "hash-drill-03",
+    "title": "Guest Lookup — Search in Hash Table",
+    "description": "The club owner wants to know: 'Is Bob here? What about that mysterious person named Ghost?' Implement a `contains` method and a `keys` method for our chaining-based hash table. `contains(key)` returns True/False, and `keys()` returns a list of all keys stored in the table.\n\nThis teaches you to traverse the entire table structure and understand how data is distributed across chains.",
+    "language": "python",
+    "starterCode": "class HashTableSearch:\n    def __init__(self, size: int = 8):\n        self.size = size\n        self.table = [[] for _ in range(size)]\n    \n    def _hash(self, key: str) -> int:\n        return sum(ord(c) for c in key) % self.size\n    \n    def insert(self, key: str, value) -> None:\n        index = self._hash(key)\n        for pair in self.table[index]:\n            if pair[0] == key:\n                pair[1] = value\n                return\n        self.table[index].append([key, value])\n    \n    def contains(self, key: str) -> bool:\n        \"\"\"Return True if the key exists in the table, False otherwise.\"\"\"\n        # TODO: Hash the key, search the chain\n        pass\n    \n    def keys(self) -> list:\n        \"\"\"Return a list of all keys in the hash table.\"\"\"\n        # TODO: Iterate through all chains in all slots\n        pass\n    \n    def delete(self, key: str) -> bool:\n        \"\"\"Remove a key from the table. Return True if found and removed.\"\"\"\n        # TODO: Find the key in its chain and remove it\n        pass",
+    "solution": "class HashTableSearch:\n    def __init__(self, size: int = 8):\n        self.size = size\n        self.table = [[] for _ in range(size)]\n    \n    def _hash(self, key: str) -> int:\n        return sum(ord(c) for c in key) % self.size\n    \n    def insert(self, key: str, value) -> None:\n        index = self._hash(key)\n        for pair in self.table[index]:\n            if pair[0] == key:\n                pair[1] = value\n                return\n        self.table[index].append([key, value])\n    \n    def contains(self, key: str) -> bool:\n        \"\"\"Return True if the key exists in the table, False otherwise.\"\"\"\n        index = self._hash(key)\n        for pair in self.table[index]:\n            if pair[0] == key:\n                return True\n        return False\n    \n    def keys(self) -> list:\n        \"\"\"Return a list of all keys in the hash table.\"\"\"\n        all_keys = []\n        for chain in self.table:\n            for pair in chain:\n                all_keys.append(pair[0])\n        return all_keys\n    \n    def delete(self, key: str) -> bool:\n        \"\"\"Remove a key from the table. Return True if found and removed.\"\"\"\n        index = self._hash(key)\n        chain = self.table[index]\n        for i, pair in enumerate(chain):\n            if pair[0] == key:\n                chain.pop(i)\n                return True\n        return False",
+    "hints": [
+      "contains() is similar to get() — hash the key, loop through the chain, but return True/False instead of a value.",
+      "For keys(), you need a nested loop: outer loop over self.table (each slot), inner loop over each chain's pairs. Collect pair[0] from each.",
+      "For delete(), find the index of the matching pair in the chain using enumerate(), then use list.pop(i) to remove it."
+    ],
+    "testCases": [
+      { "input": "ht = HashTableSearch(); ht.insert('Bob', 1); ht.contains('Bob')", "expected": "True" },
+      { "input": "ht = HashTableSearch(); ht.contains('Ghost')", "expected": "False" },
+      { "input": "ht = HashTableSearch(); ht.insert('A', 1); ht.insert('B', 2); sorted(ht.keys())", "expected": "['A', 'B']" },
+      { "input": "ht = HashTableSearch(); ht.insert('Bob', 1); ht.delete('Bob'); ht.contains('Bob')", "expected": "False" },
+      { "input": "ht = HashTableSearch(); ht.delete('Nobody')", "expected": "False" }
+    ]
+  },
+  {
+    "id": "hash-drill-04",
+    "title": "Door-to-Door — Linear Probing",
+    "description": "The strict bouncer says: 'ONE guest per booth. No sharing!' Implement a hash table that uses **linear probing** for collision resolution. When a collision occurs, probe the next slot (index + 1, wrapping around) until an empty slot is found.\n\nImplement `insert(key, value)` and `get(key)`. Use `None` to represent empty slots. Watch out for the table being full!",
+    "language": "python",
+    "starterCode": "class HashTableLinearProbe:\n    def __init__(self, size: int = 8):\n        self.size = size\n        self.keys_arr = [None] * size\n        self.vals_arr = [None] * size\n        self.count = 0\n    \n    def _hash(self, key: str) -> int:\n        return sum(ord(c) for c in key) % self.size\n    \n    def insert(self, key: str, value) -> bool:\n        \"\"\"Insert key-value using linear probing.\n        Return True if successful, False if table is full.\"\"\"\n        if self.count >= self.size:\n            return False\n        # TODO: Hash the key\n        # TODO: Probe linearly until an empty slot or matching key is found\n        # TODO: Insert/update and return True\n        pass\n    \n    def get(self, key: str):\n        \"\"\"Retrieve value by key using linear probing.\n        Return None if not found.\"\"\"\n        # TODO: Hash the key\n        # TODO: Probe linearly, checking each slot\n        # TODO: Stop if you hit an empty slot (key doesn't exist)\n        pass",
+    "solution": "class HashTableLinearProbe:\n    def __init__(self, size: int = 8):\n        self.size = size\n        self.keys_arr = [None] * size\n        self.vals_arr = [None] * size\n        self.count = 0\n    \n    def _hash(self, key: str) -> int:\n        return sum(ord(c) for c in key) % self.size\n    \n    def insert(self, key: str, value) -> bool:\n        \"\"\"Insert key-value using linear probing.\n        Return True if successful, False if table is full.\"\"\"\n        if self.count >= self.size:\n            return False\n        index = self._hash(key)\n        for i in range(self.size):\n            probe = (index + i) % self.size\n            if self.keys_arr[probe] is None:\n                self.keys_arr[probe] = key\n                self.vals_arr[probe] = value\n                self.count += 1\n                return True\n            elif self.keys_arr[probe] == key:\n                self.vals_arr[probe] = value\n                return True\n        return False\n    \n    def get(self, key: str):\n        \"\"\"Retrieve value by key using linear probing.\n        Return None if not found.\"\"\"\n        index = self._hash(key)\n        for i in range(self.size):\n            probe = (index + i) % self.size\n            if self.keys_arr[probe] is None:\n                return None\n            if self.keys_arr[probe] == key:\n                return self.vals_arr[probe]\n        return None",
+    "hints": [
+      "For probing, use a loop from 0 to self.size-1. The probe index is (hash + i) % self.size — this wraps around the table.",
+      "In insert: if keys_arr[probe] is None, it's an empty slot — place the key there. If keys_arr[probe] equals the key, update the value.",
+      "In get: if you encounter None at a probe position, the key was never inserted (stop searching). If you find the key, return vals_arr[probe]."
+    ],
+    "testCases": [
+      { "input": "ht = HashTableLinearProbe(8); ht.insert('Bob', 'VIP'); ht.get('Bob')", "expected": "'VIP'" },
+      { "input": "ht = HashTableLinearProbe(8); ht.insert('Bob', 'VIP'); ht.insert('Bob', 'VVIP'); ht.get('Bob')", "expected": "'VVIP'" },
+      { "input": "ht = HashTableLinearProbe(2); ht.insert('a', 1); ht.insert('c', 2); ht.get('c')", "expected": "2" },
+      { "input": "ht = HashTableLinearProbe(2); ht.insert('a', 1); ht.insert('c', 2); ht.insert('e', 3)", "expected": "False" },
+      { "input": "ht = HashTableLinearProbe(8); ht.get('Ghost')", "expected": "None" }
+    ]
+  }
+]

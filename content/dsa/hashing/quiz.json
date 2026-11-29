@@ -1,0 +1,101 @@
+/**
+ * quiz.json — Hashing Module MCQ Quiz
+ * Comedy Concept: "Hashing Club Bouncer"
+ *
+ * 8 multiple-choice questions covering:
+ * - Hash functions and their properties
+ * - Collision handling (chaining vs open addressing)
+ * - Time complexity analysis
+ * - Load factor and rehashing
+ * - Real-world applications
+ */
+[
+  {
+    "question": "The bouncer at Club Hash takes your name, runs it through a formula, and assigns you a booth number. What is this 'formula' called in computer science?",
+    "options": [
+      "A sorting algorithm",
+      "A hash function",
+      "A binary search",
+      "A linked list traversal"
+    ],
+    "correct": 1,
+    "explanation": "A **hash function** maps a key (your name) to an index (booth number) in constant time. It's the bouncer's secret formula: deterministic, fast, and ideally distributes keys uniformly across the table. No sorting, searching, or traversal needed — just pure mathematical magic."
+  },
+  {
+    "question": "Two guests, Bob and Carol, both hash to Booth 3. The bouncer says 'Share it — there's a linked list in there.' What collision resolution strategy is this?",
+    "options": [
+      "Linear probing",
+      "Quadratic probing",
+      "Separate chaining",
+      "Double hashing"
+    ],
+    "correct": 2,
+    "explanation": "**Separate chaining** stores a linked list (or other collection) at each slot. When a collision occurs, the new element is simply added to that slot's chain. It's the chill bouncer approach — everyone's welcome, just share the space. The other options (linear/quadratic probing and double hashing) are all forms of open addressing where each slot holds exactly one element."
+  },
+  {
+    "question": "What is the average-case time complexity for searching a key in a well-designed hash table?",
+    "options": [
+      "O(n)",
+      "O(log n)",
+      "O(1)",
+      "O(n log n)"
+    ],
+    "correct": 2,
+    "explanation": "With a good hash function and a reasonable load factor, hash table lookups are **O(1)** on average. The bouncer computes the hash, goes straight to the booth — no scanning the entire club. That's the whole point! However, worst case (all keys collide) degrades to O(n), which is why good hash functions and load factor management matter."
+  },
+  {
+    "question": "The club has 8 booths and 6 guests. What is the load factor (α)?",
+    "options": [
+      "0.25",
+      "0.5",
+      "0.75",
+      "1.33"
+    ],
+    "correct": 2,
+    "explanation": "Load factor α = n/m = 6/8 = **0.75**. This is actually the default rehashing threshold for Java's HashMap! At this point, the club is getting crowded — collisions are becoming frequent, and performance is starting to degrade. Time to think about expanding."
+  },
+  {
+    "question": "In linear probing, Dave hashes to Booth 0 but it's occupied. He checks Booth 1 (occupied), Booth 2 (occupied), and finally sits at Booth 3. What problem does this illustrate?",
+    "options": [
+      "Secondary clustering",
+      "Primary clustering",
+      "Hash overflow",
+      "Chain fragmentation"
+    ],
+    "correct": 1,
+    "explanation": "**Primary clustering** occurs in linear probing when consecutive slots fill up, forming 'clusters.' Each new insertion that hits the cluster has to probe through the entire group, making it even longer — like a traffic jam that keeps growing. It's the bouncer's nightmare: a crowd forming at one section of the club while other areas are empty."
+  },
+  {
+    "question": "When the load factor exceeds the threshold, the hash table 'rehashes.' What does this involve?",
+    "options": [
+      "Deleting half the elements",
+      "Switching from chaining to open addressing",
+      "Creating a larger table and re-inserting all elements with new hash values",
+      "Sorting all elements by their hash values"
+    ],
+    "correct": 2,
+    "explanation": "**Rehashing** means: (1) create a bigger table (usually 2x the size), (2) recompute the hash for every existing element using the new table size, and (3) insert them into the new table. It's like closing the club for renovations and reopening with more booths. It's O(n) for that one operation, but amortized over all insertions, the cost stays O(1)."
+  },
+  {
+    "question": "Which of these is NOT a property of a good hash function?",
+    "options": [
+      "Deterministic — same input always produces the same output",
+      "Uniform distribution — spreads keys evenly across slots",
+      "Reversible — you can recover the original key from the hash value",
+      "Efficient — computes in O(1) time"
+    ],
+    "correct": 2,
+    "explanation": "A good hash function does NOT need to be **reversible**. In fact, for cryptographic hash functions, being irreversible is a *feature*! The bouncer assigns booth numbers, but you can't reverse-engineer someone's name from their booth number. The other three properties — deterministic, uniform, and efficient — are essential for any hash function worth its salt (pun intended 🧂)."
+  },
+  {
+    "question": "Which real-world application does NOT typically use hash tables?",
+    "options": [
+      "Database indexing for fast lookups",
+      "Implementing Python dictionaries and JavaScript objects",
+      "Finding the shortest path in a weighted graph",
+      "Caching and memoization (e.g., browser cache, LRU cache)"
+    ],
+    "correct": 2,
+    "explanation": "Finding the shortest path in a weighted graph is typically done with **Dijkstra's algorithm** or **Bellman-Ford**, which use priority queues and graphs — not hash tables. Hash tables *can* appear as helpers in graph algorithms (e.g., storing visited nodes), but they're not the primary data structure. Databases, dictionaries, and caches are all classic hash table VIPs! 🎉"
+  }
+]

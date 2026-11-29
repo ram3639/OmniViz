@@ -1,0 +1,407 @@
+/**
+ * lesson.json — A* Search Algorithm
+ * Comedy Concept: "A* Cheese-Radar Robot"
+ * A robot navigates a maze to find cheese using its built-in cheese radar (heuristic).
+ * 8 lesson steps with 2-3 VIZ_FRAMEs each, using the "graph" engine.
+ */
+[
+  {
+    "step": 1,
+    "title": "The Pathfinding Problem: Where's the Cheese?",
+    "explanation": "Meet Robo-Rat 🤖🐭 — a hungry robot dropped into a grid maze. Somewhere in that maze is a glorious block of cheddar 🧀. The problem? Robo-Rat needs to find the *shortest* path to the cheese without bumping into walls. This is the classic **pathfinding problem**: given a start node and a goal node in a graph (or grid), find the optimal route. Every cell in the grid is a node, and moving up/down/left/right creates edges. Walls? Those are just nodes that ghosted us — they don't exist. Let's set up the maze and see what Robo-Rat is dealing with!",
+    "frames": [
+      {
+        "step": 1,
+        "line": 0,
+        "engine": "graph",
+        "action": "init_grid",
+        "payload": {
+          "rows": 6,
+          "cols": 8,
+          "start": [0, 0],
+          "goal": [5, 7],
+          "walls": [[1, 2], [2, 2], [3, 2], [1, 5], [2, 5], [3, 5], [3, 6], [4, 4]],
+          "labels": { "start": "🤖 Robo-Rat", "goal": "🧀 Cheese" }
+        },
+        "caption": "A 6×8 grid maze. Robo-Rat starts top-left, cheese is bottom-right. Gray cells are walls."
+      },
+      {
+        "step": 2,
+        "line": 0,
+        "engine": "graph",
+        "action": "visit_node",
+        "payload": {
+          "node": [0, 0],
+          "color": "blue",
+          "annotation": "START — Robo-Rat is here, stomach growling"
+        },
+        "caption": "Robo-Rat begins at (0,0). It can move in 4 directions: up, down, left, right. Each move costs 1 energy unit."
+      },
+      {
+        "step": 3,
+        "line": 0,
+        "engine": "graph",
+        "action": "expand_frontier",
+        "payload": {
+          "from": [0, 0],
+          "neighbors": [[0, 1], [1, 0]],
+          "color": "lightblue"
+        },
+        "caption": "From (0,0), Robo-Rat sees two possible moves. But which direction leads to cheese fastest? 🤔"
+      }
+    ]
+  },
+  {
+    "step": 2,
+    "title": "BFS vs DFS Review: The Dumb Approaches",
+    "explanation": "Before Robo-Rat got its cheese radar upgrade, it had two navigation modes: **BFS (Breadth-First Search)** — explore every cell at distance 1, then distance 2, then distance 3... like a very thorough but painfully slow security guard checking every room on each floor before going upstairs. **DFS (Depth-First Search)** — sprint down one hallway as far as possible, hit a wall, backtrack, try another hallway. Fast and reckless, like a toddler in a corn maze. BFS *guarantees* the shortest path but explores tons of useless cells. DFS is fast but might find a path that takes a scenic detour through every cell in the grid. Neither uses any intelligence about *where the cheese actually is*. They're both blindfolded!",
+    "frames": [
+      {
+        "step": 1,
+        "line": 0,
+        "engine": "graph",
+        "action": "expand_frontier",
+        "payload": {
+          "algorithm": "BFS",
+          "visited_order": [[0, 0], [0, 1], [1, 0], [0, 2], [1, 1], [2, 0], [0, 3], [2, 1], [3, 0]],
+          "color": "orange",
+          "annotation": "BFS: explores level by level — thorough but slow"
+        },
+        "caption": "BFS expands outward in concentric rings. It checks cells nowhere near the cheese. Very democratic, very wasteful. 🐌"
+      },
+      {
+        "step": 2,
+        "line": 0,
+        "engine": "graph",
+        "action": "expand_frontier",
+        "payload": {
+          "algorithm": "DFS",
+          "visited_order": [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [5, 1], [5, 2]],
+          "color": "purple",
+          "annotation": "DFS: charges down one path — fast but reckless"
+        },
+        "caption": "DFS sprints south, hits the bottom, turns right. Might find cheese... or might tour the entire maze first. 🏃"
+      },
+      {
+        "step": 3,
+        "line": 0,
+        "engine": "graph",
+        "action": "compare_paths",
+        "payload": {
+          "bfs_explored": 28,
+          "dfs_explored": 19,
+          "bfs_path_length": 12,
+          "dfs_path_length": 18,
+          "highlight": "Neither uses information about where the goal is!"
+        },
+        "caption": "BFS finds the shortest path but explores too much. DFS explores less but finds a longer path. We need BRAINS! 🧠"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "title": "Heuristic Functions: Installing the Cheese Radar",
+    "explanation": "Time for Robo-Rat's upgrade! 📡 A **heuristic function h(n)** is an *estimate* of how far node `n` is from the goal. Think of it as a cheese radar — it doesn't know the exact path (walls are invisible to radar), but it can sense the general direction and distance. The most common heuristic for grids is **Manhattan Distance**: |x₁ - x₂| + |y₁ - y₂|. It's called 'Manhattan' because it measures distance like a taxi driving on a grid of streets — no diagonal shortcuts! For our maze, if Robo-Rat is at (1,1) and cheese is at (5,7), the Manhattan distance is |1-5| + |1-7| = 4 + 6 = 10. The radar says 'cheese is about 10 moves away!' (Spoiler: might be more due to walls, but never less.)",
+    "frames": [
+      {
+        "step": 1,
+        "line": 0,
+        "engine": "graph",
+        "action": "update_cost",
+        "payload": {
+          "node": [0, 0],
+          "h": 12,
+          "formula": "|0-5| + |0-7| = 12",
+          "annotation": "Cheese radar reading from start: 12 moves (estimated)"
+        },
+        "caption": "At (0,0), Manhattan distance to cheese at (5,7) = |0-5|+|0-7| = 12. The radar pings! 📡"
+      },
+      {
+        "step": 2,
+        "line": 0,
+        "engine": "graph",
+        "action": "update_cost",
+        "payload": {
+          "nodes": [
+            { "pos": [0, 0], "h": 12 },
+            { "pos": [1, 1], "h": 10 },
+            { "pos": [3, 4], "h": 5 },
+            { "pos": [4, 6], "h": 2 },
+            { "pos": [5, 7], "h": 0 }
+          ],
+          "gradient": "green_to_red"
+        },
+        "caption": "Heuristic values across the grid: closer to cheese = lower h(n). At the cheese itself, h = 0. Radar locked on! 🎯"
+      },
+      {
+        "step": 3,
+        "line": 0,
+        "engine": "graph",
+        "action": "compare_paths",
+        "payload": {
+          "note": "Manhattan distance ignores walls — it's optimistic",
+          "example_node": [3, 3],
+          "h_value": 6,
+          "actual_shortest": 9,
+          "relationship": "h(n) ≤ actual cost (always!)"
+        },
+        "caption": "The radar says 6 moves, but walls make it 9. Manhattan distance *underestimates* — and that's a GOOD thing (we'll see why later)!"
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "title": "The A* Algorithm: f(n) = g(n) + h(n)",
+    "explanation": "Here's the genius of A*! 🌟 Instead of being blind (BFS/DFS) or only looking at the radar (greedy search), A* combines TWO pieces of info:\n\n• **g(n)** = actual cost from start to node n (how far Robo-Rat has *already walked*)\n• **h(n)** = estimated cost from n to the goal (what the cheese radar says)\n• **f(n) = g(n) + h(n)** = estimated *total* cost of the cheapest path through n\n\nRobo-Rat thinks: 'I've walked g steps and my radar says h more to go, so this path probably costs f total.' A* always expands the node with the **lowest f(n)** — the one that looks most promising overall. It's like choosing a restaurant based on (time already driving) + (GPS estimate of remaining time), not just one or the other!",
+    "frames": [
+      {
+        "step": 1,
+        "line": 0,
+        "engine": "graph",
+        "action": "update_cost",
+        "payload": {
+          "node": [0, 0],
+          "g": 0,
+          "h": 12,
+          "f": 12,
+          "formula": "f(start) = g(0) + h(12) = 12",
+          "annotation": "Start: walked 0 steps, radar says 12 more"
+        },
+        "caption": "At the start: g=0 (haven't moved), h=12 (radar estimate), f=12 (total estimated cost). Let's GO! 🚀"
+      },
+      {
+        "step": 2,
+        "line": 0,
+        "engine": "graph",
+        "action": "update_cost",
+        "payload": {
+          "nodes": [
+            { "pos": [0, 1], "g": 1, "h": 11, "f": 12 },
+            { "pos": [1, 0], "g": 1, "h": 11, "f": 12 }
+          ],
+          "current": [0, 0],
+          "annotation": "Both neighbors have f=12. Tied! Either is equally promising."
+        },
+        "caption": "Expanding (0,0): both neighbors get f=12. When tied, A* can pick either. No drama here! 🤷"
+      },
+      {
+        "step": 3,
+        "line": 0,
+        "engine": "graph",
+        "action": "update_cost",
+        "payload": {
+          "node": [1, 1],
+          "g": 2,
+          "h": 10,
+          "f": 12,
+          "versus": { "pos": [0, 2], "g": 2, "h": 10, "f": 12 },
+          "insight": "f stays constant along optimal paths — the magic of a good heuristic!"
+        },
+        "caption": "Notice f=12 keeps appearing — along the best path, f stays remarkably stable. A* is surfing the optimal wave! 🏄"
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "title": "Open & Closed Sets: The Guest List",
+    "explanation": "A* manages two VIP lists:\n\n🟢 **Open Set** (the 'maybe' list): Nodes discovered but not yet fully explored. These are on the dance floor waiting for their turn. Stored in a priority queue sorted by f(n).\n\n🔴 **Closed Set** (the 'done' list): Nodes already expanded — we've checked all their neighbors. They've had their moment and left the party.\n\nThe algorithm loop:\n1. Pop the node with lowest f(n) from the Open Set\n2. If it's the goal → 🎉 CHEESE FOUND! Trace back the path.\n3. Otherwise, move it to the Closed Set\n4. For each neighbor: if in Closed Set, skip. If not in Open Set, add it. If already in Open Set with a higher g, update it.\n\nIt's like a bouncer managing a club — once you're out, you don't get back in (usually)!",
+    "frames": [
+      {
+        "step": 1,
+        "line": 0,
+        "engine": "graph",
+        "action": "visit_node",
+        "payload": {
+          "open_set": [[0, 1], [1, 0], [1, 1]],
+          "closed_set": [[0, 0]],
+          "open_color": "lightgreen",
+          "closed_color": "salmon",
+          "annotation": "Green = Open (waiting), Red = Closed (done)"
+        },
+        "caption": "After expanding (0,0): it moves to Closed. Its neighbors join the Open set. The party's getting started! 🎪"
+      },
+      {
+        "step": 2,
+        "line": 0,
+        "engine": "graph",
+        "action": "expand_frontier",
+        "payload": {
+          "pop_node": [1, 0],
+          "f_value": 12,
+          "new_open": [[2, 0], [1, 1]],
+          "open_set": [[0, 1], [1, 1], [2, 0]],
+          "closed_set": [[0, 0], [1, 0]],
+          "annotation": "Pop lowest f from Open → expand → update Open & Closed"
+        },
+        "caption": "Pop (1,0) with f=12 from Open. Expand it, discover (2,0). Move (1,0) to Closed. Rinse and repeat! 🔄"
+      },
+      {
+        "step": 3,
+        "line": 0,
+        "engine": "graph",
+        "action": "update_cost",
+        "payload": {
+          "scenario": "cost_update",
+          "node": [2, 1],
+          "old_g": 5,
+          "new_g": 3,
+          "old_f": 13,
+          "new_f": 11,
+          "via": [2, 0],
+          "annotation": "Found a cheaper path to (2,1)! Update g and f, re-prioritize in Open set."
+        },
+        "caption": "Plot twist! We found a shortcut to (2,1): g drops from 5→3, f from 13→11. A* self-corrects! 🔧"
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "title": "Priority Queue: The VIP Line",
+    "explanation": "The Open Set isn't just any list — it's a **priority queue** (min-heap) sorted by f(n). Why? Because A* always needs to grab the most promising node FAST. With a regular list, finding the minimum f(n) takes O(n) time. With a min-heap, it takes O(log n). When you have thousands of nodes, that's the difference between Robo-Rat finding cheese for lunch vs. finding it for next year's lunch. The priority queue operations:\n• **Insert**: Add node with its f-value → O(log n)\n• **Extract-Min**: Pop the node with lowest f → O(log n)\n• **Decrease-Key**: Update a node's f when we find a better path → O(log n)\n\nPython's `heapq` module is our best friend here — it handles all the heap gymnastics!",
+    "frames": [
+      {
+        "step": 1,
+        "line": 0,
+        "engine": "graph",
+        "action": "update_cost",
+        "payload": {
+          "priority_queue": [
+            { "f": 10, "node": [3, 3] },
+            { "f": 11, "node": [2, 1] },
+            { "f": 12, "node": [0, 1] },
+            { "f": 12, "node": [1, 1] },
+            { "f": 14, "node": [4, 1] }
+          ],
+          "structure": "min-heap",
+          "annotation": "Min-heap: smallest f always on top. (3,3) with f=10 gets served first!"
+        },
+        "caption": "The priority queue as a min-heap. Node (3,3) has the lowest f=10, so it's next up. VIP treatment! 👑"
+      },
+      {
+        "step": 2,
+        "line": 0,
+        "engine": "graph",
+        "action": "visit_node",
+        "payload": {
+          "extracted": { "f": 10, "node": [3, 3] },
+          "remaining_queue": [
+            { "f": 11, "node": [2, 1] },
+            { "f": 12, "node": [0, 1] },
+            { "f": 12, "node": [1, 1] },
+            { "f": 14, "node": [4, 1] }
+          ],
+          "operation": "extract_min → O(log n)",
+          "annotation": "Pop! (3,3) leaves the queue. Heap rebalances in O(log n)."
+        },
+        "caption": "Extract-min pops (3,3). The heap bubbles up the next smallest. All in O(log n) time — fast cheese! ⚡"
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "title": "Optimality Guarantee: A* Always Finds the Best Path",
+    "explanation": "Here's A*'s superpower: if the heuristic is **admissible** (never overestimates), A* is guaranteed to find the **optimal** (shortest/cheapest) path. 🏆\n\nWhy? Proof by contradiction vibes: Suppose A* found a suboptimal path P with cost C. There must be some node `n` on the *actual* optimal path still in the Open Set. Since h is admissible: f(n) = g(n) + h(n) ≤ actual optimal cost < C. But A* would have expanded `n` before reaching the goal with cost C (because f(n) < C). Contradiction! 💥\n\nIn plain English: A*'s cheese radar never says 'cheese is closer than it actually is... wait, it DOES say that, but never says it's FARTHER.' Since it's always optimistic, it never prematurely declares 'this is good enough' — it keeps looking until it's mathematically certain.",
+    "frames": [
+      {
+        "step": 1,
+        "line": 0,
+        "engine": "graph",
+        "action": "compare_paths",
+        "payload": {
+          "optimal_path": [[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6],[5,7]],
+          "optimal_cost": 12,
+          "suboptimal_path": [[0,0],[0,1],[0,2],[0,3],[1,3],[1,4],[2,4],[2,3],[3,3],[4,3],[4,5],[4,6],[4,7],[5,7]],
+          "suboptimal_cost": 15,
+          "highlight_color": "gold"
+        },
+        "caption": "Optimal path (gold, cost=12) vs suboptimal path (gray, cost=15). A* will ALWAYS find the gold one! 🥇"
+      },
+      {
+        "step": 2,
+        "line": 0,
+        "engine": "graph",
+        "action": "trace_path",
+        "payload": {
+          "path": [[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6],[5,7]],
+          "cost": 12,
+          "nodes_explored": 22,
+          "bfs_nodes_explored": 38,
+          "annotation": "A* found the same optimal path as BFS but explored 42% fewer nodes!"
+        },
+        "caption": "A* traces the optimal path: 12 moves, only 22 nodes explored (BFS needed 38). Cheese acquired efficiently! 🧀✨"
+      },
+      {
+        "step": 3,
+        "line": 0,
+        "engine": "graph",
+        "action": "update_cost",
+        "payload": {
+          "proof_sketch": {
+            "assumption": "Suppose A* returns suboptimal path with cost C*",
+            "fact": "Some node n on optimal path is still in Open Set",
+            "inequality": "f(n) = g(n) + h(n) ≤ optimal_cost < C*",
+            "contradiction": "A* would expand n before accepting cost C*"
+          }
+        },
+        "caption": "The optimality proof in a nutshell: admissible h means A* can't be fooled into accepting a bad path. Math wins! 📐"
+      }
+    ]
+  },
+  {
+    "step": 8,
+    "title": "Heuristic Admissibility & Consistency: Radar Calibration",
+    "explanation": "Not all cheese radars are created equal! Two key properties:\n\n📏 **Admissible**: h(n) ≤ actual cost from n to goal, for ALL nodes. The radar *never overestimates*. Manhattan distance is admissible for grid movement (no diagonals) because the straight-line grid distance is always ≤ the actual path (walls only make it longer). An overestimating heuristic is like a radar that says 'cheese is 20 steps away' when it's actually 5 — Robo-Rat might skip the short path!\n\n🔗 **Consistent** (monotonic): h(n) ≤ cost(n, n') + h(n') for every edge. The radar reading can't drop faster than the actual step cost. Consistency implies admissibility (but not vice versa). Manhattan distance is consistent too — moving one step reduces the estimate by at most 1.\n\nConsistency guarantees we never need to re-open closed nodes. Calibrated radar = happy robot! 🤖",
+    "frames": [
+      {
+        "step": 1,
+        "line": 0,
+        "engine": "graph",
+        "action": "update_cost",
+        "payload": {
+          "heuristic_comparison": [
+            { "name": "Manhattan (admissible ✅)", "h_at_start": 12, "actual": 12, "overestimates": false },
+            { "name": "Euclidean (admissible ✅)", "h_at_start": 8.6, "actual": 12, "overestimates": false },
+            { "name": "Cheating radar (inadmissible ❌)", "h_at_start": 15, "actual": 12, "overestimates": true }
+          ]
+        },
+        "caption": "Manhattan & Euclidean are admissible (≤ actual). A radar that says 15 when it's 12? That's a LIAR radar! 🤥"
+      },
+      {
+        "step": 2,
+        "line": 0,
+        "engine": "graph",
+        "action": "compare_paths",
+        "payload": {
+          "consistency_check": {
+            "node_n": [2, 3],
+            "node_n_prime": [2, 4],
+            "h_n": 7,
+            "h_n_prime": 6,
+            "edge_cost": 1,
+            "check": "h(n)=7 ≤ cost(1) + h(n')=7 ✅ Consistent!",
+            "triangle_inequality": "Radar drops by at most the step cost"
+          }
+        },
+        "caption": "Consistency check: h drops from 7 to 6 with a step cost of 1. 7 ≤ 1+6 ✅. Radar is well-calibrated! 📡"
+      },
+      {
+        "step": 3,
+        "line": 0,
+        "engine": "graph",
+        "action": "trace_path",
+        "payload": {
+          "summary": {
+            "algorithm": "A*",
+            "heuristic": "Manhattan Distance",
+            "properties": ["Admissible", "Consistent"],
+            "guarantees": ["Optimal path", "No re-opening closed nodes", "Efficient exploration"],
+            "time_complexity": "O(b^d) worst case, but much better in practice",
+            "space_complexity": "O(b^d) — stores all generated nodes"
+          },
+          "final_message": "Robo-Rat found the cheese optimally! 🧀🤖🎉"
+        },
+        "caption": "A* with an admissible, consistent heuristic: optimal, efficient, and mathematically guaranteed. Robo-Rat approves! 🏆"
+      }
+    ]
+  }
+]
