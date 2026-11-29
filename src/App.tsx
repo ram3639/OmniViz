@@ -22,6 +22,8 @@ import AuthGuard from './components/auth/AuthGuard';
 import AppShell from './components/layout/AppShell';
 import DashboardPage from './components/dashboard/DashboardPage';
 import { ModulePage as ModulePageInner } from './components/learn';
+import CustomAlgoStudio from './components/studio/CustomAlgoStudio';
+import QuizGenerator from './components/quiz/QuizGenerator';
 import './styles/globals.css';
 
 /**
@@ -38,39 +40,23 @@ function ModulePageRoute() {
 }
 
 /**
- * CustomAlgoStudioPage — placeholder for the Custom Algorithm Studio.
- * Will feature split-pane code editor + live VizCanvas.
+ * CustomAlgoStudioPage — Custom Algorithm Studio with split-pane editor + viz.
  */
 function CustomAlgoStudioPage() {
   return (
     <AppShell>
-      <div style={{ padding: '32px' }}>
-        <h1 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '12px' }}>
-          🔬 Custom Algorithm Studio
-        </h1>
-        <p style={{ color: 'var(--text-secondary)' }}>
-          Write your own algorithms and visualize them live. Coming in Phase 0C (Task 35).
-        </p>
-      </div>
+      <CustomAlgoStudio />
     </AppShell>
   );
 }
 
 /**
- * QuizGeneratorPage — placeholder for the Quiz Generator.
- * Will support PDF/DOCX/PPTX upload and AI-generated quizzes.
+ * QuizGeneratorPage — AI-powered quiz generator with topic selection.
  */
 function QuizGeneratorPage() {
   return (
     <AppShell>
-      <div style={{ padding: '32px' }}>
-        <h1 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '12px' }}>
-          📄 Quiz Generator
-        </h1>
-        <p style={{ color: 'var(--text-secondary)' }}>
-          Upload documents or pick a topic to generate practice quizzes. Coming in Phase 0C (Task 33).
-        </p>
-      </div>
+      <QuizGenerator />
     </AppShell>
   );
 }

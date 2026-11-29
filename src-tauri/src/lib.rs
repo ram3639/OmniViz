@@ -34,6 +34,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         // ── Managed State ──
         .manage(SessionStore::new())
+        .manage(ai::new_state())
         // ── IPC Command Handlers ──
         .invoke_handler(tauri::generate_handler![
             // Auth
