@@ -11,15 +11,17 @@
  * VizCanvas. Full Rive (.riv) animation integration planned for P1.
  */
 
+import { AlertTriangle, Award, Bot, Brain, Sparkles, XOctagon } from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { MascotState } from '../../lib/vizFrameTypes';
 
-const MASCOT_EXPRESSIONS: Record<MascotState, { emoji: string; label: string; color: string }> = {
-  idle: { emoji: '🤖', label: 'Ready!', color: 'var(--text-tertiary)' },
-  thinking: { emoji: '🤔', label: 'Hmm...', color: 'var(--accent-info)' },
-  excited: { emoji: '🤩', label: 'Nice!', color: 'var(--accent-success)' },
-  sweating: { emoji: '😰', label: 'Uh oh...', color: 'var(--accent-warning)' },
-  facepalm: { emoji: '🤦', label: 'Oops!', color: 'var(--accent-error)' },
-  cheering: { emoji: '🎉', label: 'Awesome!', color: 'var(--accent-success)' },
+const MASCOT_EXPRESSIONS: Record<MascotState, { icon: ReactNode; label: string; color: string }> = {
+  idle: { icon: <Bot size={22} />, label: 'Ready!', color: 'var(--text-tertiary)' },
+  thinking: { icon: <Brain size={22} />, label: 'Hmm...', color: 'var(--accent-info)' },
+  excited: { icon: <Sparkles size={22} />, label: 'Nice!', color: 'var(--accent-success)' },
+  sweating: { icon: <AlertTriangle size={22} />, label: 'Uh oh...', color: 'var(--accent-warning)' },
+  facepalm: { icon: <XOctagon size={22} />, label: 'Oops!', color: 'var(--accent-warning)' },
+  cheering: { icon: <Award size={22} />, label: 'Awesome!', color: 'var(--accent-success)' },
 };
 
 interface MascotRiveProps {
@@ -35,7 +37,9 @@ export default function MascotRive({ state = 'idle', visible = true }: MascotRiv
 
   return (
     <div className="mascot-container">
-      <div className="mascot-emoji">{expression.emoji}</div>
+      <div className="mascot-emoji" style={{ color: expression.color }}>
+        {expression.icon}
+      </div>
       <span className="mascot-label" style={{ color: expression.color }}>
         {expression.label}
       </span>

@@ -7,7 +7,7 @@
  */
 
 import { useState } from 'react';
-import { Check, X } from 'lucide-react';
+import { Check, CheckCircle2, X, XCircle } from 'lucide-react';
 import type { QuizQuestion } from '../../hooks/useAI';
 
 interface QuizCardProps {
@@ -186,9 +186,12 @@ export default function QuizCard({
                 ? 'var(--accent-success)'
                 : 'var(--accent-error)',
               marginBottom: '6px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
             }}
           >
-            {isCorrect ? '✅ Correct!' : '❌ Incorrect'}
+            {isCorrect ? <><CheckCircle2 size={15} /> Correct!</> : <><XCircle size={15} /> Incorrect</>}
           </div>
           {question.explanation && (
             <p

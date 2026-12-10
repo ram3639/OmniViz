@@ -1,14 +1,3 @@
-/**
- * drill.json — Linked List Module ("Linked List Treasure Hunt")
- *
- * 4 Python coding drills with progressive difficulty:
- *   1. Traverse and print the treasure trail
- *   2. Insert a clue at a specific position
- *   3. Delete a clue from the hunt
- *   4. Reverse the entire treasure trail
- *
- * Each drill includes a Node class, starter code, hints, solution, and test cases.
- */
 [
   {
     "id": "ll-drill-01-traverse",

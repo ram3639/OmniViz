@@ -1,23 +1,15 @@
 //! src-tauri/src/db/seed.rs
 //! ────────────────────────
 //! First-launch data seeder for OmniViz.
-//! Creates the immutable admin account, demo faculty and student accounts
-//! (student gets partial progress data for evaluator testing), and populates
-//! the app_config table with default key-value pairs.
-//!
-//! Seed data:
-//!   - admin@omniviz.local   (admin, immutable, password: "admin123")
-//!   - faculty.demo@omniviz.local (faculty, demo, password: "faculty123")
-//!   - student.demo@omniviz.local (student, demo, password: "student123",
-//!     with partial progress on 2 DSA modules)
-//!
-//! Idempotency: Only runs when the users table has zero rows.
+//! Creates the immutable admin account and demo employee/student accounts
+//! with Student/Employee IDs (`reg_no`), partial progress, and default config.
 
 use crate::auth::argon2_hash::hash_password;
 
 /// Seed account definition.
 pub struct SeedAccount {
     pub id: &'static str,
+    pub reg_no: &'static str,
     pub email: &'static str,
     pub full_name: &'static str,
     pub role: &'static str,
@@ -31,6 +23,7 @@ pub fn get_seed_accounts() -> Vec<SeedAccount> {
     vec![
         SeedAccount {
             id: "00000000-0000-0000-0000-000000000001",
+            reg_no: "ADMIN-001",
             email: "admin@omniviz.local",
             full_name: "OmniViz Admin",
             role: "admin",
@@ -40,8 +33,9 @@ pub fn get_seed_accounts() -> Vec<SeedAccount> {
         },
         SeedAccount {
             id: "00000000-0000-0000-0000-000000000002",
+            reg_no: "EMP-DEMO",
             email: "faculty.demo@omniviz.local",
-            full_name: "Demo Faculty",
+            full_name: "Demo Employee",
             role: "faculty",
             password: "faculty123",
             is_immutable: false,
@@ -49,6 +43,7 @@ pub fn get_seed_accounts() -> Vec<SeedAccount> {
         },
         SeedAccount {
             id: "00000000-0000-0000-0000-000000000003",
+            reg_no: "STU-DEMO",
             email: "student.demo@omniviz.local",
             full_name: "Demo Student",
             role: "student",
@@ -62,7 +57,6 @@ pub fn get_seed_accounts() -> Vec<SeedAccount> {
 /// Default app_config key-value pairs.
 pub fn get_default_config() -> Vec<(&'static str, &'static str)> {
     vec![
-        ("faculty_reg_code", "OMNIVIZ-FACULTY-2026"),
         ("low_spec_mode", "false"),
         ("max_cpu_sec", "3"),
         ("max_memory_mb", "256"),
@@ -72,6 +66,7 @@ pub fn get_default_config() -> Vec<(&'static str, &'static str)> {
         ("llama_idle_timeout_sec", "300"),
         ("llama_ctx_size", "4096"),
         ("llama_threads", "auto"),
+        ("update_feed_url", "https://api.github.com/repos/ram/OmniViz/releases/latest"),
     ]
 }
 
@@ -85,9 +80,9 @@ pub fn generate_seed_sql() -> Result<Vec<String>, String> {
     for account in &accounts {
         let hash = hash_password(account.password)?;
         statements.push(format!(
-            "INSERT OR IGNORE INTO users (id, full_name, email, password_hash, role, is_immutable, is_demo, is_active, created_at) \
-             VALUES ('{}', '{}', '{}', '{}', '{}', {}, {}, 1, '{}')",
-            account.id, account.full_name, account.email, hash,
+            "INSERT OR IGNORE INTO users (id, reg_no, full_name, email, password_hash, role, is_immutable, is_demo, is_active, created_at) \
+             VALUES ('{}', '{}', '{}', '{}', '{}', '{}', {}, {}, 1, '{}')",
+            account.id, account.reg_no, account.full_name, account.email, hash,
             account.role,
             if account.is_immutable { 1 } else { 0 },
             if account.is_demo { 1 } else { 0 },

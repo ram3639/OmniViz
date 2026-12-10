@@ -10,4 +10,4 @@
 pub mod sidecar;
 pub mod client;
 
-pub use sidecar::{SidecarState, new_state};
+pub use sidecar::new_state;

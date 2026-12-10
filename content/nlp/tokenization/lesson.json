@@ -1,391 +1,139 @@
-/**
- * lesson.json — Tokenization Module ("Token Chop-Shop")
- *
- * 8 lesson steps covering tokenization from whitespace splitting to BPE,
- * vocabulary building, special tokens, and tokenizer comparison.
- * Comedy concept: a chop-shop that breaks down text into tokens like a
- * mechanic strips a car for parts. Every sentence that rolls in gets
- * chopped, tagged, and catalogued.
- */
 [
   {
     "step": 1,
-    "title": "Welcome to the Token Chop-Shop 🔧",
-    "explanation": "Tokenization is the art of chopping raw text into smaller, meaningful pieces called **tokens**. Think of it like a chop-shop for sentences — every word, punctuation mark, or subword chunk that rolls through the door gets stripped down and catalogued. Why? Because machines can't read sentences the way you do. They need individual parts — tokens — to make sense of language. Without tokenization, your NLP model is just staring at a wall of characters like a mechanic staring at a fully assembled engine with no clue where the spark plugs are.",
+    "title": "Lexical Tokenization Pipeline Overview",
+    "explanation": "Formally, tokenization defines a segmentation mapping T: Sigma* -> V* from a raw Unicode character sequence over alphabet Sigma into discrete indexed tokens over vocabulary V. Left-to-right scanning identifies delimiter boundaries and punctuation classes so downstream embedding and attention layers receive well-formed discrete indices rather than noisy character streams.",
     "frames": [
       {
         "step": 1,
-        "line": 0,
+        "line": 1,
         "engine": "nlp",
         "action": "init_tokens",
-        "payload": {
-          "text": "The quick brown fox jumps over the lazy dog.",
-          "label": "Raw Text Input"
-        },
-        "caption": "🚗 A fresh sentence rolls into the chop-shop — still in one piece."
+        "payload": { "text": "The quick brown fox jumps over." },
+        "caption": "Step 1 (Input Buffer): Raw undivided character string S (31 characters) enters the lexical scanner."
       },
       {
         "step": 2,
-        "line": 0,
+        "line": 2,
         "engine": "nlp",
-        "action": "split_text",
-        "payload": {
-          "text": "The quick brown fox jumps over the lazy dog.",
-          "method": "character",
-          "tokens": ["T","h","e"," ","q","u","i","c","k"," ","b","r","o","w","n"," ","f","o","x"," ","j","u","m","p","s"," ","o","v","e","r"," ","t","h","e"," ","l","a","z","y"," ","d","o","g","."]
-        },
-        "caption": "At the character level, it's just a pile of individual parts — too granular!"
+        "action": "split_step",
+        "payload": { "tokens": ["The"], "remaining": "quick brown fox jumps over." },
+        "caption": "Step 2 (Delimiter Boundary): First whitespace boundary slices prefix token \"The\"; suffix remains unsplit."
       },
       {
         "step": 3,
-        "line": 0,
+        "line": 3,
         "engine": "nlp",
-        "action": "split_text",
-        "payload": {
-          "text": "The quick brown fox jumps over the lazy dog.",
-          "method": "word",
-          "tokens": ["The", "quick", "brown", "fox", "jumps", "over", "the", "lazy", "dog", "."]
-        },
-        "caption": "Word-level tokenization: now we've got nice, labeled parts on the shelf. 🏷️"
+        "action": "split_step",
+        "payload": { "tokens": ["The", "quick", "brown"], "remaining": "fox jumps over." },
+        "caption": "Step 3 (Sequential Scan): Lexical cursor isolates \"quick\" and \"brown\" while preserving unconsumed tail."
+      },
+      {
+        "step": 4,
+        "line": 4,
+        "engine": "nlp",
+        "action": "split_step",
+        "payload": { "tokens": ["The", "quick", "brown", "fox", "jumps", "over", "."], "remaining": "" },
+        "caption": "Step 4 (Punctuation Rule): Punctuation detector isolates trailing period \".\" from \"over\" -> 7 canonical tokens."
       }
     ]
   },
   {
     "step": 2,
-    "title": "Whitespace Splitting — The Lazy Mechanic's Approach 😴",
-    "explanation": "The simplest tokenizer is the **whitespace tokenizer**: just split on spaces. It's like a mechanic who only knows how to use a crowbar — effective but blunt. `\"Hello, world!\"` becomes `[\"Hello,\", \"world!\"]`. Notice the punctuation is glued to the words? That's the downside — this lazy mechanic doesn't separate the bumper from the fender. Whitespace splitting is fast and easy, but it treats `\"dog\"`, `\"dog.\"`, and `\"dog!\"` as three completely different tokens. Not ideal when you're trying to build a vocabulary.",
+    "title": "Byte-Pair Encoding (BPE) Subword Merging",
+    "explanation": "Byte-Pair Encoding (Sennrich et al., 2016) balances open-vocabulary coverage against compact |V| by initializing words as character sequences with end-of-word marker </w> and iteratively executing argmax_{(a,b)} freq(a,b) to merge the most frequent adjacent symbol pair into a unified subword unit.",
     "frames": [
       {
-        "step": 1,
-        "line": 0,
+        "step": 5,
+        "line": 5,
         "engine": "nlp",
-        "action": "split_text",
+        "action": "init_tokens",
         "payload": {
-          "text": "Hello, world! NLP is awesome.",
-          "method": "whitespace",
-          "tokens": ["Hello,", "world!", "NLP", "is", "awesome."]
+          "text": "Corpus: low (x5), lower (x2), newest (x6)",
+          "initialTokens": [["l", "o", "w", "</w>"], ["n", "e", "w", "e", "s", "t", "</w>"]]
         },
-        "caption": "Whitespace split: fast, but punctuation is still welded on. 🔩"
+        "caption": "Step 5 (Character Initialization): Decompose words into base atomic characters plus word-end delimiter </w>."
       },
       {
-        "step": 2,
-        "line": 0,
+        "step": 6,
+        "line": 6,
         "engine": "nlp",
-        "action": "highlight_token",
+        "action": "merge_pair",
         "payload": {
-          "tokens": ["Hello,", "world!", "NLP", "is", "awesome."],
-          "highlight": [0, 1, 4],
-          "highlightColor": "red",
-          "reason": "Punctuation stuck to tokens"
+          "pair": ["e", "s"],
+          "result": "es",
+          "frequency": 9,
+          "afterMerge": [["l", "o", "w", "</w>"], ["n", "e", "w", "es", "t", "</w>"]]
         },
-        "caption": "🔴 Red alert! 'Hello,' and 'Hello' would be different tokens. The crowbar approach has limits."
+        "caption": "Step 6 (BPE Merge Iteration 1): Highest-frequency adjacent bigram ('e', 's') [freq=9] merges into subword 'es'."
+      },
+      {
+        "step": 7,
+        "line": 7,
+        "engine": "nlp",
+        "action": "merge_pair",
+        "payload": {
+          "pair": ["es", "t"],
+          "result": "est",
+          "frequency": 9,
+          "afterMerge": [["l", "o", "w", "</w>"], ["n", "e", "w", "est", "</w>"]]
+        },
+        "caption": "Step 7 (BPE Merge Iteration 2): Merge ('es', 't') -> 'est', reducing sequence length while preserving shared suffix."
+      },
+      {
+        "step": 8,
+        "line": 8,
+        "engine": "nlp",
+        "action": "merge_pair",
+        "payload": {
+          "pair": ["l", "o"],
+          "result": "lo",
+          "frequency": 7,
+          "afterMerge": [["lo", "w", "</w>"], ["n", "e", "w", "est", "</w>"]]
+        },
+        "caption": "Step 8 (Subword Vocabulary Consolidation): ('l', 'o') -> 'lo' yields reusable morphemes avoiding OOV <UNK> failures."
       }
     ]
   },
   {
     "step": 3,
-    "title": "Word-Level Tokenization — The Proper Teardown 🔩",
-    "explanation": "A smarter mechanic uses proper tools. **Word-level tokenization** splits on whitespace AND separates punctuation. Now `\"Hello, world!\"` becomes `[\"Hello\", \",\", \"world\", \"!\"]`. Much better! Each part is cleanly separated. But there's a catch: what about words the model has never seen? If your vocabulary was built on English news articles, what happens when someone sends `\"supercalifragilisticexpialidocious\"`? It becomes an **[UNK]** (unknown) token — the chop-shop equivalent of finding a part from a UFO. You have no shelf for it.",
+    "title": "Special Tokens & Contextual Dependency Alignment",
+    "explanation": "Transformer tokenizers augment learned subwords with control symbols: [CLS] (sequence classification summary), [SEP] (segment boundary), [PAD] (batch alignment), and [UNK] (out-of-vocabulary fallback). Attention and syntactic dependency arcs connect tokens to model grammatical agreement and long-range coreference explicitly.",
     "frames": [
       {
-        "step": 1,
-        "line": 0,
-        "engine": "nlp",
-        "action": "split_text",
-        "payload": {
-          "text": "Hello, world! NLP is awesome.",
-          "method": "word",
-          "tokens": ["Hello", ",", "world", "!", "NLP", "is", "awesome", "."]
-        },
-        "caption": "Word-level tokenization: punctuation gets its own slot on the shelf. ✅"
-      },
-      {
-        "step": 2,
-        "line": 0,
+        "step": 9,
+        "line": 9,
         "engine": "nlp",
         "action": "highlight_token",
         "payload": {
-          "tokens": ["I", "love", "supercalifragilistic", "expressions"],
-          "highlight": [2],
-          "highlightColor": "orange",
-          "reason": "Out-of-vocabulary word"
-        },
-        "caption": "🛸 OOV problem: rare words become [UNK] — a mystery part with no label."
-      },
-      {
-        "step": 3,
-        "line": 0,
-        "engine": "nlp",
-        "action": "split_text",
-        "payload": {
-          "text": "I love supercalifragilistic expressions",
-          "method": "word",
-          "tokens": ["I", "love", "[UNK]", "expressions"],
-          "oov": ["supercalifragilistic"]
-        },
-        "caption": "The word-level chop-shop throws unknown parts in the mystery bin. 🗑️"
-      }
-    ]
-  },
-  {
-    "step": 4,
-    "title": "Subword Tokenization — Chopping Smarter, Not Harder 🧠",
-    "explanation": "What if we could chop words into **sub-parts** that are reusable? Enter **subword tokenization** — the chop-shop's power move. Instead of treating `\"unhappiness\"` as one big mystery part, we split it into `[\"un\", \"happiness\"]` or even `[\"un\", \"happi\", \"ness\"]`. Now even if the model never saw `\"unhappiness\"` before, it recognizes the sub-parts! This is the Goldilocks zone between character-level (too small) and word-level (too big). The most popular subword algorithm? **Byte-Pair Encoding (BPE)** — the master technique of the token chop-shop.",
-    "frames": [
-      {
-        "step": 1,
-        "line": 0,
-        "engine": "nlp",
-        "action": "split_text",
-        "payload": {
-          "text": "unhappiness",
-          "method": "subword",
-          "tokens": ["un", "##happi", "##ness"]
-        },
-        "caption": "Subword magic: 'unhappiness' → reusable sub-parts! Prefix '##' means continuation."
-      },
-      {
-        "step": 2,
-        "line": 0,
-        "engine": "nlp",
-        "action": "split_text",
-        "payload": {
-          "text": "tokenization is transformative",
-          "method": "subword",
-          "tokens": ["token", "##ization", "is", "transform", "##ative"]
-        },
-        "caption": "Even long words get chopped into familiar sub-components. No more [UNK]! 🎉"
-      },
-      {
-        "step": 3,
-        "line": 0,
-        "engine": "nlp",
-        "action": "highlight_token",
-        "payload": {
-          "tokens": ["token", "##ization", "is", "transform", "##ative"],
-          "highlight": [0, 1, 3, 4],
-          "highlightColor": "green",
-          "reason": "Reusable subword units"
-        },
-        "caption": "🟢 These sub-parts can be recombined to handle words never seen in training!"
-      }
-    ]
-  },
-  {
-    "step": 5,
-    "title": "Byte-Pair Encoding — The Chop-Shop's Secret Algorithm 🔑",
-    "explanation": "**BPE** starts by splitting every word into individual characters, then repeatedly **merges the most frequent adjacent pair** into a new token. It's like a chop-shop apprentice who notices two parts always come together and welds them permanently. Start with `['l', 'o', 'w']` and `['l', 'o', 'w', 'e', 'r']`. The pair `('l', 'o')` appears a lot? Merge it → `['lo', 'w']` and `['lo', 'w', 'e', 'r']`. Then `('lo', 'w')` is frequent? Merge again → `['low']` and `['low', 'e', 'r']`. Repeat until you hit your desired vocabulary size. That's BPE — greedy, iterative, and brilliant.",
-    "frames": [
-      {
-        "step": 1,
-        "line": 0,
-        "engine": "nlp",
-        "action": "init_tokens",
-        "payload": {
-          "words": {
-            "low": 5,
-            "lower": 2,
-            "newest": 6,
-            "widest": 3
-          },
-          "initialTokens": [
-            ["l", "o", "w", "</w>"],
-            ["l", "o", "w", "e", "r", "</w>"],
-            ["n", "e", "w", "e", "s", "t", "</w>"],
-            ["w", "i", "d", "e", "s", "t", "</w>"]
-          ]
-        },
-        "caption": "Step 0: Every word starts as individual characters. The raw materials are on the bench."
-      },
-      {
-        "step": 2,
-        "line": 0,
-        "engine": "nlp",
-        "action": "merge_pair",
-        "payload": {
-          "pair": ["e", "s"],
-          "frequency": 9,
-          "result": "es",
-          "afterMerge": [
-            ["l", "o", "w", "</w>"],
-            ["l", "o", "w", "e", "r", "</w>"],
-            ["n", "e", "w", "es", "t", "</w>"],
-            ["w", "i", "d", "es", "t", "</w>"]
-          ]
-        },
-        "caption": "🔧 Merge #1: ('e','s') → 'es' (freq=9). Two parts welded into one!"
-      },
-      {
-        "step": 3,
-        "line": 0,
-        "engine": "nlp",
-        "action": "merge_pair",
-        "payload": {
-          "pair": ["es", "t"],
-          "frequency": 9,
-          "result": "est",
-          "afterMerge": [
-            ["l", "o", "w", "</w>"],
-            ["l", "o", "w", "e", "r", "</w>"],
-            ["n", "e", "w", "est", "</w>"],
-            ["w", "i", "d", "est", "</w>"]
-          ]
-        },
-        "caption": "🔧 Merge #2: ('es','t') → 'est' (freq=9). The apprentice is getting efficient!"
-      }
-    ]
-  },
-  {
-    "step": 6,
-    "title": "Building the Vocabulary — Stocking the Parts Shelf 📦",
-    "explanation": "After running BPE merges, you end up with a **vocabulary** — a fixed set of tokens (subwords) that the model knows. It's the chop-shop's catalogue of every part on the shelf. Vocabulary size is a balancing act: **too small** and you're chopping words into tiny, meaningless bits (like dismantling an engine into individual atoms). **Too large** and your model's embedding table becomes massive, slow, and memory-hungry. Modern models typically use 30K–50K tokens. GPT-2 uses ~50,257 tokens. BERT uses ~30,522. The vocabulary IS the model's language — if a subword isn't in the vocab, it gets chopped further until it is.",
-    "frames": [
-      {
-        "step": 1,
-        "line": 0,
-        "engine": "nlp",
-        "action": "build_vocab",
-        "payload": {
-          "merges": [
-            { "pair": ["e", "s"], "result": "es" },
-            { "pair": ["es", "t"], "result": "est" },
-            { "pair": ["l", "o"], "result": "lo" },
-            { "pair": ["lo", "w"], "result": "low" },
-            { "pair": ["n", "e"], "result": "ne" },
-            { "pair": ["ne", "w"], "result": "new" },
-            { "pair": ["new", "est"], "result": "newest" }
-          ],
-          "vocabSize": 24
-        },
-        "caption": "📦 Each merge adds a new token to the vocabulary shelf."
-      },
-      {
-        "step": 2,
-        "line": 0,
-        "engine": "nlp",
-        "action": "highlight_token",
-        "payload": {
-          "vocab": ["a","b","c","d","e","f","i","l","n","o","r","s","t","w","</w>","es","est","lo","low","ne","new","newest","er","low</w>"],
-          "highlight": [15, 16, 17, 18, 19, 20, 21],
-          "highlightColor": "blue",
-          "reason": "Merged tokens added to vocabulary"
-        },
-        "caption": "🔵 Blue tokens were created by BPE merges. Base characters are always in the vocab."
-      },
-      {
-        "step": 3,
-        "line": 0,
-        "engine": "nlp",
-        "action": "build_vocab",
-        "payload": {
-          "comparison": {
-            "tooSmall": { "size": 100, "example": "tokenization → ['t','o','k','e','n','i','z','a','t','i','o','n']", "problem": "Too granular, loses meaning" },
-            "justRight": { "size": 32000, "example": "tokenization → ['token','ization']", "problem": "None — balanced!" },
-            "tooLarge": { "size": 500000, "example": "tokenization → ['tokenization']", "problem": "Huge memory, sparse embeddings" }
-          }
-        },
-        "caption": "🎯 The Goldilocks problem: vocab size 30K–50K is the sweet spot for most models."
-      }
-    ]
-  },
-  {
-    "step": 7,
-    "title": "Special Tokens — The VIP Parts 🌟",
-    "explanation": "Every chop-shop has special parts that aren't from any car but are essential for the operation. In tokenization, **special tokens** serve structural roles: **[CLS]** marks the start of a sequence (the \"open for business\" sign), **[SEP]** separates two sentences (the divider on the workbench), **[PAD]** fills empty space so all sequences are the same length (bubble wrap!), **[MASK]** hides a token for the model to predict (the mystery box challenge), and **[UNK]** is for unknown tokens (the unidentifiable alien part). GPT-style models use `<|endoftext|>`, `<|startoftext|>`, etc. These tokens are NEVER split by the tokenizer — they're sacred.",
-    "frames": [
-      {
-        "step": 1,
-        "line": 0,
-        "engine": "nlp",
-        "action": "init_tokens",
-        "payload": {
-          "specialTokens": [
-            { "token": "[CLS]", "role": "Classification / Start", "analogy": "Open for Business sign" },
-            { "token": "[SEP]", "role": "Separator", "analogy": "Workbench divider" },
-            { "token": "[PAD]", "role": "Padding", "analogy": "Bubble wrap filler" },
-            { "token": "[MASK]", "role": "Masked prediction", "analogy": "Mystery box" },
-            { "token": "[UNK]", "role": "Unknown token", "analogy": "Alien part bin" }
-          ]
-        },
-        "caption": "🌟 Special tokens: the VIP parts that keep the whole operation running."
-      },
-      {
-        "step": 2,
-        "line": 0,
-        "engine": "nlp",
-        "action": "split_text",
-        "payload": {
-          "text": "[CLS] The cat sat on the [MASK] . [SEP] [PAD] [PAD]",
-          "method": "bert",
-          "tokens": ["[CLS]", "The", "cat", "sat", "on", "the", "[MASK]", ".", "[SEP]", "[PAD]", "[PAD]"]
-        },
-        "caption": "A BERT-style input: [CLS] opens, [MASK] hides a word, [SEP] closes, [PAD] fills. 🧩"
-      },
-      {
-        "step": 3,
-        "line": 0,
-        "engine": "nlp",
-        "action": "highlight_token",
-        "payload": {
-          "tokens": ["[CLS]", "The", "cat", "sat", "on", "the", "[MASK]", ".", "[SEP]", "[PAD]", "[PAD]"],
-          "highlight": [0, 6, 8, 9, 10],
+          "tokens": ["[CLS]", "un", "predictable", "models", "succeed", "[SEP]"],
+          "token_idx": 0,
           "highlightColor": "gold",
-          "reason": "Special tokens — never split, always sacred"
+          "note": "Control: Sequence Head"
         },
-        "caption": "⭐ Gold-highlighted tokens are special — the tokenizer treats them as untouchable atoms."
-      }
-    ]
-  },
-  {
-    "step": 8,
-    "title": "Tokenizer Showdown — Comparing the Chop-Shop's Best Tools ⚔️",
-    "explanation": "Let's compare the big-name tokenizers! **WordPiece** (used by BERT) is like BPE's cousin — it picks merges based on likelihood, not just frequency. **Unigram** (used by SentencePiece/T5) works backwards — starts with a huge vocab and prunes it down, like a chop-shop that starts with every possible part and throws out the ones nobody needs. **BPE** (used by GPT-2/3/4) is our classic greedy merger. And **SentencePiece** treats the input as a raw byte stream — no pre-tokenization needed, so it works for ANY language, even ones without spaces like Japanese and Chinese. Each tool has its strengths; the best chop-shop uses the right one for the job.",
-    "frames": [
-      {
-        "step": 1,
-        "line": 0,
-        "engine": "nlp",
-        "action": "init_tokens",
-        "payload": {
-          "comparison": [
-            { "name": "BPE", "usedBy": "GPT-2, GPT-3, GPT-4, RoBERTa", "strategy": "Greedy frequency-based merges", "strength": "Simple, effective, widely adopted" },
-            { "name": "WordPiece", "usedBy": "BERT, DistilBERT, Electra", "strategy": "Likelihood-based merges", "strength": "Better subword boundaries" },
-            { "name": "Unigram", "usedBy": "T5, ALBERT, XLNet", "strategy": "Start big, prune down", "strength": "Probabilistic, flexible vocab" },
-            { "name": "SentencePiece", "usedBy": "T5, mBART, multilingual models", "strategy": "Raw byte stream processing", "strength": "Language-agnostic, no pre-tokenization" }
-          ]
-        },
-        "caption": "⚔️ The tokenizer tournament: four contenders, each with a specialty."
+        "caption": "Step 9 (Special Tokens): [CLS] anchors global sequence classification; 'un'+'predictable' demonstrates compositional subwords."
       },
       {
-        "step": 2,
-        "line": 0,
+        "step": 10,
+        "line": 10,
         "engine": "nlp",
-        "action": "split_text",
+        "action": "attention",
         "payload": {
-          "text": "tokenization",
-          "comparisons": {
-            "BPE": ["token", "ization"],
-            "WordPiece": ["token", "##ization"],
-            "Unigram": ["▁token", "ization"],
-            "Character": ["t","o","k","e","n","i","z","a","t","i","o","n"]
-          }
+          "pair_indices": [4, 3],
+          "weight": 0.91,
+          "reason": "Dep[nsubj]: Verb 'succeed' agrees with Subject 'models'"
         },
-        "caption": "Same word, four different chop strategies. BPE and WordPiece land on similar splits."
+        "caption": "Step 10 (Why This Arc Exists): Directed arc links verb 'succeed' -> plural noun 'models' (subject-verb agreement dependency alpha=0.91)."
       },
       {
-        "step": 3,
-        "line": 0,
+        "step": 11,
+        "line": 11,
         "engine": "nlp",
-        "action": "highlight_token",
+        "action": "build_vocab",
         "payload": {
-          "summary": {
-            "smallVocab": "More subword splits → longer sequences → slower inference",
-            "largeVocab": "Fewer splits → shorter sequences → more memory for embeddings",
-            "sweetSpot": "30K-50K tokens balances speed, memory, and coverage"
-          },
-          "takeaway": "There is no single best tokenizer — only the best tokenizer for YOUR task."
+          "vocab": ["[CLS]=101", "un=4895", "predictable=21440", "models=4275", "succeed=9510", "[SEP]=102"]
         },
-        "caption": "🏆 The winner? It depends on your language, data, and model. Choose wisely!"
+        "caption": "Step 11 (Integer ID Mapping): Discrete tokens map deterministically to integer indices for embedding matrix lookup E[id]."
       }
     ]
   }

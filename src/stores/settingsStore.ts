@@ -2,43 +2,62 @@
  * src/stores/settingsStore.ts
  * ───────────────────────────
  * Zustand store for application settings.
- * Manages theme preference, low-spec mode toggle,
- * preferred programming language, and animation speed.
- * Settings persist to SQLite app_config via Tauri commands.
+ * Supports 2 explicit flat high-contrast visual modes:
+ *   - 'dark'      : Obsidian Black (#080808), Chrome Silver (#cdcbca), Crimson Highlight (#d41514)
+ *   - 'projector' : Classroom Chalk White (#ffffff), Obsidian Ink (#080808), Signal Red Highlight (#e10600)
  */
 
 import { create } from 'zustand';
 
+export type AppTheme = 'dark' | 'projector';
+
+const THEME_STORAGE_KEY = 'omniviz_theme';
+
+function applyThemeClass(theme: AppTheme) {
+  if (typeof document === 'undefined') return;
+  document.body.classList.remove('theme-dark', 'theme-light', 'theme-projector');
+  document.body.classList.add(`theme-${theme}`);
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function getInitialTheme(): AppTheme {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'dark' || saved === 'projector') {
+      applyThemeClass(saved);
+      return saved;
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  applyThemeClass('dark');
+  return 'dark';
+}
+
 interface SettingsState {
-  /** Current theme: 'dark' or 'projector' (light) */
-  theme: 'dark' | 'projector';
-  /** Low-spec mode: caps FPS, reduces context, disables effects */
+  theme: AppTheme;
   lowSpecMode: boolean;
-  /** Preferred programming language for drills */
   preferredLanguage: 'python' | 'c' | 'cpp' | 'java';
-  /** Default animation speed multiplier */
   animationSpeed: number;
 
-  // Actions
-  setTheme: (theme: 'dark' | 'projector') => void;
+  setTheme: (theme: AppTheme) => void;
   toggleLowSpecMode: () => void;
   setPreferredLanguage: (lang: 'python' | 'c' | 'cpp' | 'java') => void;
   setAnimationSpeed: (speed: number) => void;
 }
 
 export const useSettingsStore = create<SettingsState>((set) => ({
-  theme: 'dark',
+  theme: getInitialTheme(),
   lowSpecMode: false,
   preferredLanguage: 'python',
   animationSpeed: 1,
 
   setTheme: (theme) => {
-    // Toggle CSS class on body for theme switching
-    if (theme === 'projector') {
-      document.body.classList.add('theme-projector');
-    } else {
-      document.body.classList.remove('theme-projector');
-    }
+    applyThemeClass(theme);
     set({ theme });
   },
 

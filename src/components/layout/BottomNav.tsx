@@ -1,27 +1,24 @@
 /**
  * src/components/layout/BottomNav.tsx
  * ───────────────────────────────────
- * Bottom navigation bar for the ModulePage. Toggles between 3 views:
- * "Animate & Sim", "Practice IDE", and "Mastery Check". Also shows
- * Previous/Next module arrows for sequential curriculum navigation.
+ * Bottom navigation bar for ModulePage using crisp SVG icons.
  */
+
+import { Play, Code2, CheckSquare, ChevronLeft, ChevronRight } from 'lucide-react';
 
 export type ViewTab = 'animate' | 'practice' | 'mastery';
 
-const VIEW_TABS: { key: ViewTab; emoji: string; label: string }[] = [
-  { key: 'animate', emoji: '🎬', label: 'Animate & Sim' },
-  { key: 'practice', emoji: '💻', label: 'Practice IDE' },
-  { key: 'mastery', emoji: '✅', label: 'Mastery Check' },
+const VIEW_TABS: { key: ViewTab; icon: React.ReactNode; label: string }[] = [
+  { key: 'animate', icon: <Play size={15} />, label: 'Animate & Sim' },
+  { key: 'practice', icon: <Code2 size={15} />, label: 'Practice IDE' },
+  { key: 'mastery', icon: <CheckSquare size={15} />, label: 'Mastery Check' },
 ];
 
 interface BottomNavProps {
   activeTab: ViewTab;
   onTabChange: (tab: ViewTab) => void;
-  /** Navigate to previous module in curriculum order */
   onPrev?: () => void;
-  /** Navigate to next module */
   onNext?: () => void;
-  /** Whether prev/next are available */
   hasPrev?: boolean;
   hasNext?: boolean;
 }
@@ -36,38 +33,38 @@ export default function BottomNav({
 }: BottomNavProps) {
   return (
     <nav className="bottom-nav">
-      {/* Prev Module */}
       <button
+        type="button"
         className="bottom-nav-arrow"
         onClick={onPrev}
         disabled={!hasPrev}
-        title="Previous Module"
+        title="Previous Topic"
       >
-        ◀
+        <ChevronLeft size={16} />
       </button>
 
-      {/* View Tabs */}
       <div className="bottom-nav-tabs">
         {VIEW_TABS.map((tab) => (
           <button
+            type="button"
             key={tab.key}
             className={`bottom-tab ${activeTab === tab.key ? 'active' : ''}`}
             onClick={() => onTabChange(tab.key)}
           >
-            <span className="bottom-tab-emoji">{tab.emoji}</span>
+            <span className="bottom-tab-icon">{tab.icon}</span>
             <span className="bottom-tab-label">{tab.label}</span>
           </button>
         ))}
       </div>
 
-      {/* Next Module */}
       <button
+        type="button"
         className="bottom-nav-arrow"
         onClick={onNext}
         disabled={!hasNext}
-        title="Next Module"
+        title="Next Topic"
       >
-        ▶
+        <ChevronRight size={16} />
       </button>
 
       <style>{`
@@ -91,23 +88,23 @@ export default function BottomNav({
           border: 1px solid var(--border-primary);
           border-radius: var(--radius-sm);
           color: var(--text-secondary);
-          font-size: 0.75rem;
           cursor: pointer;
           transition: all 0.15s;
         }
         .bottom-nav-arrow:hover:not(:disabled) {
           background: var(--bg-hover);
           color: var(--text-primary);
+          border-color: var(--accent-primary);
         }
         .bottom-nav-arrow:disabled {
-          opacity: 0.3;
+          opacity: 0.35;
           cursor: not-allowed;
         }
         .bottom-nav-tabs {
           flex: 1;
           display: flex;
           justify-content: center;
-          gap: 2px;
+          gap: 4px;
           background: var(--bg-tertiary);
           border-radius: var(--radius-sm);
           padding: 3px;
@@ -129,11 +126,11 @@ export default function BottomNav({
         }
         .bottom-tab:hover { color: var(--text-primary); }
         .bottom-tab.active {
-          background: var(--bg-primary);
-          color: var(--text-primary);
+          background: var(--accent-primary);
+          color: #ffffff;
           font-weight: 600;
         }
-        .bottom-tab-emoji { font-size: 0.85rem; }
+        .bottom-tab-icon { display: flex; align-items: center; }
       `}</style>
     </nav>
   );

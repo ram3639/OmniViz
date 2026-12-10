@@ -51,6 +51,7 @@ reqwest = { version = "0.12", features = ["json", "stream"] }
 
 # --- Hashing (SHA-256 for download verification) ---
 sha2 = "0.10"
+flate2 = "1"
 
 # --- System Information Detection ---
 sysinfo = "0.31"

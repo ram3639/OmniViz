@@ -46,3 +46,8 @@ runtimes/
 # === Logs ===
 *.log
 npm-debug.log*
+
+# === Gravitas (local skill & runtime state) ===
+.agents/skills/gravitas/
+skills-lock.json
+.gravitas/

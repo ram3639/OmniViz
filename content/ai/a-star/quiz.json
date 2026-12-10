@@ -1,8 +1,3 @@
-/**
- * quiz.json — A* Search Algorithm Quiz
- * Comedy Concept: "A* Cheese-Radar Robot"
- * 8 MCQ questions covering A* algorithm, heuristics, optimality, and comparisons.
- */
 [
   {
     "question": "Robo-Rat uses A* to find cheese. The formula f(n) = g(n) + h(n) means:",

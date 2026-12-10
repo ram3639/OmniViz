@@ -1,11 +1,3 @@
-/**
- * drill.json — Word Embeddings Module ("Embedding Nightclub")
- *
- * 4 Python coding drills covering one-hot encoding, cosine similarity,
- * word analogy solving, and nearest neighbor finding.
- * Each drill has starter code, progressive hints, solution, and test cases.
- * Comedy concept: Words are partygoers finding their vibe in vector space.
- */
 [
   {
     "id": "embed-drill-01-onehot",

@@ -449,7 +449,7 @@ export default function InlineNotes({
                         alignItems: 'center',
                         gap: '4px',
                         fontSize: '0.72rem',
-                        color: 'var(--accent-primary)',
+                        color: 'var(--text-secondary)',
                       }}
                     >
                       <Bookmark size={10} /> Frame #{note.bookmark_frame}
@@ -484,7 +484,7 @@ export default function InlineNotes({
                         padding: '2px 6px',
                         background: 'none',
                         border: 'none',
-                        color: 'var(--accent-error)',
+                        color: 'var(--text-secondary)',
                         cursor: 'pointer',
                       }}
                       title="Delete"

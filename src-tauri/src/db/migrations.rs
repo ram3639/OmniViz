@@ -89,6 +89,18 @@ CREATE TABLE IF NOT EXISTS quiz_sessions (
     created_at TEXT NOT NULL
 );
 
+-- Recorded practice & mastery quiz scores
+CREATE TABLE IF NOT EXISTS quiz_scores (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    source_type TEXT NOT NULL,
+    topic TEXT NOT NULL,
+    difficulty TEXT NOT NULL DEFAULT 'intermediate',
+    score INTEGER NOT NULL,
+    total INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+);
+
 -- Application configuration key-value store
 CREATE TABLE IF NOT EXISTS app_config (
     key TEXT PRIMARY KEY,

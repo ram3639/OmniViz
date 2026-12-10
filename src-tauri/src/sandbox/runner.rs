@@ -54,6 +54,7 @@ impl Language {
     }
 
     /// Get the file extension for this language.
+    #[allow(dead_code)]
     fn extension(&self) -> &str {
         match self {
             Language::Python => "py",
@@ -77,7 +78,7 @@ pub struct SandboxConfig {
 impl Default for SandboxConfig {
     fn default() -> Self {
         Self {
-            timeout_sec: 3,
+            timeout_sec: 10,
             max_viz_frames: 5000,
             max_stdout_bytes: 2 * 1024 * 1024, // 2MB
         }
@@ -234,17 +235,21 @@ fn prepare_source(
             Ok((file, steps))
         }
         Language::Java => {
-            // Java requires the filename to match the class name.
-            // We wrap user code in a Main class if it doesn't have one.
-            let class_name = extract_java_class_name(source_code).unwrap_or("Main".to_string());
+            // Strip any accidental `package ...;` statement so temp-dir single-file run works
+            let sanitized_code: String = source_code
+                .lines()
+                .filter(|l| !l.trim_start().starts_with("package "))
+                .collect::<Vec<_>>()
+                .join("\n");
+            let class_name = extract_java_class_name(&sanitized_code).unwrap_or_else(|| "Main".to_string());
             let file = temp_dir.join(format!("{}.java", class_name));
             let steps = vec![
                 RunStep {
-                    program: "javac".to_string(),
+                    program: resolve_java_tool("javac"),
                     args: vec![file.to_string_lossy().to_string()],
                 },
                 RunStep {
-                    program: "java".to_string(),
+                    program: resolve_java_tool("java"),
                     args: vec![
                         "-Xmx256m".to_string(),
                         "-cp".to_string(),
@@ -258,20 +263,40 @@ fn prepare_source(
     }
 }
 
-/// Extract the public class name from Java source code.
+fn resolve_java_tool(tool: &str) -> String {
+    if let Ok(java_home) = std::env::var("JAVA_HOME") {
+        let exe_name = if cfg!(windows) { format!("{}.exe", tool) } else { tool.to_string() };
+        let candidate = Path::new(&java_home).join("bin").join(exe_name);
+        if candidate.exists() {
+            return candidate.to_string_lossy().to_string();
+        }
+    }
+    tool.to_string()
+}
+
+/// Extract the public class name from Java source code safely (strict identifier only).
 fn extract_java_class_name(source: &str) -> Option<String> {
+    let mut fallback_class: Option<String> = None;
     for line in source.lines() {
         let trimmed = line.trim();
         if let Some(rest) = trimmed.strip_prefix("public class ") {
-            if let Some(name) = rest.split_whitespace().next() {
-                let name = name.trim_end_matches('{');
-                if !name.is_empty() {
-                    return Some(name.to_string());
+            if let Some(raw_name) = rest.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').next() {
+                if !raw_name.is_empty() && raw_name.chars().next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_') {
+                    return Some(raw_name.to_string());
+                }
+            }
+        }
+        if fallback_class.is_none() && source.contains("static void main") {
+            if let Some(rest) = trimmed.strip_prefix("class ") {
+                if let Some(raw_name) = rest.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').next() {
+                    if !raw_name.is_empty() && raw_name.chars().next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_') {
+                        fallback_class = Some(raw_name.to_string());
+                    }
                 }
             }
         }
     }
-    None
+    fallback_class
 }
 
 /// Output from a single execution step.
@@ -303,12 +328,12 @@ async fn execute_step(
         cmd.stdin(Stdio::null());
     }
 
-    // On Windows, create the process in a new process group so we can kill the tree
+    // On Windows, create the process hidden in a new process group cleanly
     #[cfg(windows)]
     {
-        use std::os::windows::process::CommandExt;
         const CREATE_NEW_PROCESS_GROUP: u32 = 0x00000200;
-        cmd.creation_flags(CREATE_NEW_PROCESS_GROUP);
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        cmd.creation_flags(CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW);
     }
 
     let mut child = cmd.spawn()
@@ -441,5 +466,21 @@ mod tests {
         assert_eq!(Language::C.extension(), "c");
         assert_eq!(Language::Cpp.extension(), "cpp");
         assert_eq!(Language::Java.extension(), "java");
+    }
+
+    #[tokio::test]
+    async fn test_java_execution_sandbox() {
+        let code = r#"
+            public class Main {
+                public static void main(String[] args) {
+                    System.out.println("JAVA_OK");
+                }
+            }
+        "#;
+        let res = run_code(&Language::Java, code, None, &SandboxConfig::default())
+            .await
+            .expect("Java sandbox should execute cleanly");
+        assert_eq!(res.exit_code, 0, "stderr: {}", res.stderr);
+        assert_eq!(res.stdout.trim(), "JAVA_OK");
     }
 }

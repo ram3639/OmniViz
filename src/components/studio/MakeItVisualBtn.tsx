@@ -91,9 +91,12 @@ export default function MakeItVisualBtn({
                 fontSize: '1rem',
                 fontWeight: 700,
                 color: 'var(--text-primary)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
               }}
             >
-              ✨ Instrumented Code Preview
+              <Sparkles size={16} style={{ color: 'var(--accent-primary)' }} /> Instrumented Code Preview
             </h3>
             <div style={{ display: 'flex', gap: '8px' }}>
               <button
@@ -123,8 +126,8 @@ export default function MakeItVisualBtn({
                   padding: '6px 14px',
                   borderRadius: 'var(--radius-sm)',
                   background: 'var(--bg-tertiary)',
-                  color: 'var(--accent-error)',
-                  border: '1px solid var(--accent-error)',
+                  color: 'var(--text-primary)',
+                  border: '1px solid var(--accent-primary)',
                   fontWeight: 600,
                   fontSize: '0.82rem',
                   cursor: 'pointer',
@@ -174,8 +177,8 @@ export default function MakeItVisualBtn({
         gap: '5px',
         padding: '6px 14px',
         borderRadius: 'var(--radius-sm)',
-        background: 'linear-gradient(135deg, #a855f7, #6366f1)',
-        color: '#fff',
+        background: 'var(--accent-primary)',
+        color: '#ffffff',
         border: 'none',
         fontWeight: 600,
         fontSize: '0.82rem',

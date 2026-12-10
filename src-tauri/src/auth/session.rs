@@ -48,6 +48,7 @@ impl SessionStore {
     }
 
     /// Remove all sessions for a specific user (force logout).
+    #[allow(dead_code)]
     pub fn remove_user_sessions(&self, user_id: &str) {
         let mut sessions = self.sessions.lock().unwrap();
         sessions.retain(|_, uid| uid != user_id);

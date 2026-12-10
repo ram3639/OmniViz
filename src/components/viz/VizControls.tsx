@@ -2,12 +2,13 @@
  * src/components/viz/VizControls.tsx
  * ──────────────────────────────────
  * Playback toolbar below the visualization canvas.
- * Buttons: ◀ Step Back | ⏸ Pause / ▶ Play | Step Forward ▶
+ * Buttons: Step Back | Pause / Play | Step Forward
  * Speed dropdown: 0.25x, 0.5x, 1x, 2x, 4x
  * Scrub bar: draggable timeline showing current frame / total frames
  * Frame counter label: "Step 14 / 42"
  */
 
+import { Pause, Play, SkipBack, SkipForward } from 'lucide-react';
 import { SPEED_OPTIONS, type PlaybackState } from '../../hooks/useVizPlayer';
 
 interface VizControlsProps {
@@ -47,8 +48,28 @@ export default function VizControls({
 
   return (
     <div className="viz-controls">
-      {/* Scrub bar */}
-      <div className="viz-scrub-row">
+      {/* Scrub bar (solid flat fill — zero CSS gradients) */}
+      <div className="viz-scrub-row" style={{ position: 'relative', height: '14px', display: 'flex', alignItems: 'center' }}>
+        <div
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            height: '6px',
+            borderRadius: 'var(--radius-full)',
+            background: 'var(--bg-tertiary)',
+            overflow: 'hidden',
+            pointerEvents: 'none',
+          }}
+        >
+          <div
+            style={{
+              width: `${progress}%`,
+              height: '100%',
+              background: 'var(--accent-primary)',
+            }}
+          />
+        </div>
         <input
           type="range"
           className="viz-scrub"
@@ -58,7 +79,8 @@ export default function VizControls({
           onChange={handleScrub}
           disabled={!hasFrames}
           style={{
-            background: `linear-gradient(to right, var(--accent-primary) ${progress}%, var(--bg-tertiary) ${progress}%)`,
+            position: 'relative',
+            background: 'transparent',
           }}
         />
       </div>
@@ -78,7 +100,7 @@ export default function VizControls({
             disabled={!hasFrames || currentFrame === 0}
             title="Step Back"
           >
-            ◀◀
+            <SkipBack size={14} />
           </button>
 
           <button
@@ -87,7 +109,7 @@ export default function VizControls({
             disabled={!hasFrames}
             title={isPlaying ? 'Pause' : 'Play'}
           >
-            {isPlaying ? '⏸' : '▶'}
+            {isPlaying ? <Pause size={15} /> : <Play size={15} />}
           </button>
 
           <button
@@ -96,7 +118,7 @@ export default function VizControls({
             disabled={!hasFrames || currentFrame >= totalFrames - 1}
             title="Step Forward"
           >
-            ▶▶
+            <SkipForward size={14} />
           </button>
         </div>
 

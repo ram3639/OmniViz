@@ -41,15 +41,16 @@ struct ChatChoiceMessage {
     content: String,
 }
 
-/// HTTP client wrapping the local llama-server API.
+/// HTTP client wrapping the local OpenAI-compatible AI endpoint (llama-server or Ollama).
 pub struct AiClient {
     client: reqwest::Client,
     base_url: String,
+    model_name: String,
 }
 
 impl AiClient {
-    /// Create a new client pointing at the given port.
-    pub fn new(port: u16) -> Self {
+    /// Create a new client pointing at the given port and explicit model name.
+    pub fn with_model(port: u16, model_name: &str) -> Self {
         let client = reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(120))
             .build()
@@ -58,6 +59,7 @@ impl AiClient {
         Self {
             client,
             base_url: format!("http://127.0.0.1:{}", port),
+            model_name: if model_name.is_empty() { "local".to_string() } else { model_name.to_string() },
         }
     }
 
@@ -82,7 +84,7 @@ impl AiClient {
         all_messages.extend(messages);
 
         let request = ChatRequest {
-            model: "local".to_string(),
+            model: self.model_name.clone(),
             messages: all_messages,
             temperature,
             max_tokens,
@@ -118,19 +120,21 @@ impl AiClient {
             .ok_or_else(|| "AI returned empty response".to_string())
     }
 
-    /// Generate quiz questions from text chunks.
+    /// Generate quiz questions from text chunks with optional difficulty level.
     pub async fn generate_quiz(
         &self,
         chunks: Vec<String>,
         num_questions: i32,
         covered_concepts: Vec<String>,
+        difficulty: Option<&str>,
     ) -> Result<serde_json::Value, String> {
+        let level = difficulty.unwrap_or("intermediate");
         let system = format!(
-            "You are a quiz generator for educational content. Generate exactly {} multiple-choice questions \
-             from the provided text. Each question must have 4 options. Avoid duplicating concepts already covered: {:?}.\n\
+            "You are a quiz generator for educational content. Generate exactly {} {} difficulty multiple-choice questions \
+             from the provided text/document. Each question must have 4 options. Avoid duplicating concepts already covered: {:?}.\n\
              Return ONLY a JSON array: [{{\"question\": \"...\", \"options\": [\"a\",\"b\",\"c\",\"d\"], \
              \"correct\": 0, \"explanation\": \"...\"}}]",
-            num_questions, covered_concepts
+            num_questions, level, covered_concepts
         );
 
         let user_content = chunks.join("\n\n---\n\n");

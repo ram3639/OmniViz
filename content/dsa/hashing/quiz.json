@@ -1,14 +1,3 @@
-/**
- * quiz.json — Hashing Module MCQ Quiz
- * Comedy Concept: "Hashing Club Bouncer"
- *
- * 8 multiple-choice questions covering:
- * - Hash functions and their properties
- * - Collision handling (chaining vs open addressing)
- * - Time complexity analysis
- * - Load factor and rehashing
- * - Real-world applications
- */
 [
   {
     "question": "The bouncer at Club Hash takes your name, runs it through a formula, and assigns you a booth number. What is this 'formula' called in computer science?",

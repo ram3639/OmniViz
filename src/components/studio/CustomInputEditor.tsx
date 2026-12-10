@@ -6,7 +6,8 @@
  * input UIs. All modes produce a string passed as stdin to the code runner.
  */
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { BarChart3, ChevronDown, ChevronRight, FileText, GitBranch, MapPin } from 'lucide-react';
 
 type InputMode = 'array' | 'graph' | 'text' | 'points';
 
@@ -15,11 +16,11 @@ interface CustomInputEditorProps {
   onChange: (value: string) => void;
 }
 
-const MODE_LABELS: Record<InputMode, string> = {
-  array: '📊 Array',
-  graph: '🔗 Graph',
-  text: '📝 Text',
-  points: '📍 Points',
+const MODE_LABELS: Record<InputMode, { label: string; icon: ReactNode }> = {
+  array: { label: 'Array', icon: <BarChart3 size={12} /> },
+  graph: { label: 'Graph', icon: <GitBranch size={12} /> },
+  text: { label: 'Text', icon: <FileText size={12} /> },
+  points: { label: 'Points', icon: <MapPin size={12} /> },
 };
 
 const PLACEHOLDERS: Record<InputMode, string> = {
@@ -65,9 +66,12 @@ export default function CustomInputEditor({
             fontSize: '0.78rem',
             cursor: 'pointer',
             fontWeight: 600,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '4px',
           }}
         >
-          {isExpanded ? '▼' : '▶'} Input
+          {isExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />} Input
         </button>
 
         {isExpanded && (
@@ -87,9 +91,13 @@ export default function CustomInputEditor({
                   fontSize: '0.75rem',
                   cursor: 'pointer',
                   fontWeight: mode === m ? 600 : 400,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
                 }}
               >
-                {MODE_LABELS[m]}
+                {MODE_LABELS[m].icon}
+                <span>{MODE_LABELS[m].label}</span>
               </button>
             ))}
           </div>

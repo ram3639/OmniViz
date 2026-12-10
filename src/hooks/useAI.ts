@@ -10,11 +10,20 @@
 import { useState, useCallback, useEffect } from 'react';
 import { aiApi } from '../lib/tauriApi';
 
+/** Single active model instance */
+export interface ActiveModelInfo {
+  display_name: string;
+  active_model_name: string;
+  port: number;
+  using_ollama: boolean;
+}
+
 /** Model status returned by ai_status command */
 export interface ModelStatus {
   model_loaded: boolean;
   port: number | null;
   model_name: string;
+  active_models?: ActiveModelInfo[];
   ctx_size: number;
   threads: number;
 }
@@ -73,21 +82,19 @@ export function useAI() {
     }
   }, [checkStatus]);
 
-  /** Stop the local AI model */
-  const stopModel = useCallback(async () => {
+  /** Stop the local AI model (or all models if omitted) */
+  const stopModel = useCallback(async (modelFilename?: string) => {
     setIsLoading(true);
     setError(null);
     try {
-      await aiApi.stop();
-      setModelStatus((prev) =>
-        prev ? { ...prev, model_loaded: false } : null,
-      );
+      await aiApi.stop(modelFilename);
+      await checkStatus();
     } catch (err) {
       setError(String(err));
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [checkStatus]);
 
   /** Send a chat message to the AI */
   const chat = useCallback(
@@ -111,12 +118,13 @@ export function useAI() {
     [],
   );
 
-  /** Generate quiz questions from text chunks */
+  /** Generate quiz questions from text chunks with optional difficulty level */
   const generateQuiz = useCallback(
     async (
       chunks: string[],
       numQuestions: number,
       coveredConcepts: string[] = [],
+      difficulty?: string,
     ): Promise<QuizQuestion[]> => {
       setIsLoading(true);
       setError(null);
@@ -125,6 +133,7 @@ export function useAI() {
           chunks,
           numQuestions,
           coveredConcepts,
+          difficulty,
         );
         return result as QuizQuestion[];
       } catch (err) {

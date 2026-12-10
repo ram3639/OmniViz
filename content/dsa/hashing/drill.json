@@ -1,15 +1,3 @@
-/**
- * drill.json — Hashing Module Coding Drills
- * Comedy Concept: "Hashing Club Bouncer"
- *
- * 4 Python coding drills with progressive difficulty:
- * 1. Implement a basic hash function (the bouncer's formula)
- * 2. Insert with chaining (share the booth)
- * 3. Search in a hash table (find the VIP)
- * 4. Handle collisions with linear probing (try next door)
- *
- * Each drill includes starter code, solution, hints, and test cases.
- */
 [
   {
     "id": "hash-drill-01",
@@ -24,11 +12,26 @@
       "After computing the total, use the modulo operator (%) with table_size to ensure the result fits within the table bounds."
     ],
     "testCases": [
-      { "input": "hash_function('Bob', 8)", "expected": "3" },
-      { "input": "hash_function('Eve', 8)", "expected": "0" },
-      { "input": "hash_function('Alice', 10)", "expected": "0" },
-      { "input": "hash_function('', 8)", "expected": "0" },
-      { "input": "hash_function('A', 5)", "expected": "0" }
+      {
+        "input": "hash_function('Bob', 8)",
+        "expected": "3"
+      },
+      {
+        "input": "hash_function('Eve', 8)",
+        "expected": "0"
+      },
+      {
+        "input": "hash_function('Alice', 10)",
+        "expected": "8"
+      },
+      {
+        "input": "hash_function('', 8)",
+        "expected": "0"
+      },
+      {
+        "input": "hash_function('A', 5)",
+        "expected": "0"
+      }
     ]
   },
   {
@@ -44,11 +47,26 @@
       "For get: iterate through the chain at the hashed index. Return pair[1] when pair[0] matches the key. If nothing matches, return None."
     ],
     "testCases": [
-      { "input": "ht = HashTableChaining(8); ht.insert('Bob', 'VIP'); ht.get('Bob')", "expected": "'VIP'" },
-      { "input": "ht = HashTableChaining(8); ht.insert('Bob', 'VIP'); ht.insert('Bob', 'VVIP'); ht.get('Bob')", "expected": "'VVIP'" },
-      { "input": "ht = HashTableChaining(8); ht.get('Ghost')", "expected": "None" },
-      { "input": "ht = HashTableChaining(2); ht.insert('a', 1); ht.insert('c', 2); ht.get('a')", "expected": "1" },
-      { "input": "ht = HashTableChaining(2); ht.insert('a', 1); ht.insert('c', 2); ht.get('c')", "expected": "2" }
+      {
+        "input": "ht = HashTableChaining(8); ht.insert('Bob', 'VIP'); ht.get('Bob')",
+        "expected": "'VIP'"
+      },
+      {
+        "input": "ht = HashTableChaining(8); ht.insert('Bob', 'VIP'); ht.insert('Bob', 'VVIP'); ht.get('Bob')",
+        "expected": "'VVIP'"
+      },
+      {
+        "input": "ht = HashTableChaining(8); ht.get('Ghost')",
+        "expected": "None"
+      },
+      {
+        "input": "ht = HashTableChaining(2); ht.insert('a', 1); ht.insert('c', 2); ht.get('a')",
+        "expected": "1"
+      },
+      {
+        "input": "ht = HashTableChaining(2); ht.insert('a', 1); ht.insert('c', 2); ht.get('c')",
+        "expected": "2"
+      }
     ]
   },
   {
@@ -64,11 +82,26 @@
       "For delete(), find the index of the matching pair in the chain using enumerate(), then use list.pop(i) to remove it."
     ],
     "testCases": [
-      { "input": "ht = HashTableSearch(); ht.insert('Bob', 1); ht.contains('Bob')", "expected": "True" },
-      { "input": "ht = HashTableSearch(); ht.contains('Ghost')", "expected": "False" },
-      { "input": "ht = HashTableSearch(); ht.insert('A', 1); ht.insert('B', 2); sorted(ht.keys())", "expected": "['A', 'B']" },
-      { "input": "ht = HashTableSearch(); ht.insert('Bob', 1); ht.delete('Bob'); ht.contains('Bob')", "expected": "False" },
-      { "input": "ht = HashTableSearch(); ht.delete('Nobody')", "expected": "False" }
+      {
+        "input": "ht = HashTableSearch(); ht.insert('Bob', 1); ht.contains('Bob')",
+        "expected": "True"
+      },
+      {
+        "input": "ht = HashTableSearch(); ht.contains('Ghost')",
+        "expected": "False"
+      },
+      {
+        "input": "ht = HashTableSearch(); ht.insert('A', 1); ht.insert('B', 2); sorted(ht.keys())",
+        "expected": "['A', 'B']"
+      },
+      {
+        "input": "ht = HashTableSearch(); ht.insert('Bob', 1); ht.delete('Bob'); ht.contains('Bob')",
+        "expected": "False"
+      },
+      {
+        "input": "ht = HashTableSearch(); ht.delete('Nobody')",
+        "expected": "False"
+      }
     ]
   },
   {
@@ -84,11 +117,26 @@
       "In get: if you encounter None at a probe position, the key was never inserted (stop searching). If you find the key, return vals_arr[probe]."
     ],
     "testCases": [
-      { "input": "ht = HashTableLinearProbe(8); ht.insert('Bob', 'VIP'); ht.get('Bob')", "expected": "'VIP'" },
-      { "input": "ht = HashTableLinearProbe(8); ht.insert('Bob', 'VIP'); ht.insert('Bob', 'VVIP'); ht.get('Bob')", "expected": "'VVIP'" },
-      { "input": "ht = HashTableLinearProbe(2); ht.insert('a', 1); ht.insert('c', 2); ht.get('c')", "expected": "2" },
-      { "input": "ht = HashTableLinearProbe(2); ht.insert('a', 1); ht.insert('c', 2); ht.insert('e', 3)", "expected": "False" },
-      { "input": "ht = HashTableLinearProbe(8); ht.get('Ghost')", "expected": "None" }
+      {
+        "input": "ht = HashTableLinearProbe(8); ht.insert('Bob', 'VIP'); ht.get('Bob')",
+        "expected": "'VIP'"
+      },
+      {
+        "input": "ht = HashTableLinearProbe(8); ht.insert('Bob', 'VIP'); ht.insert('Bob', 'VVIP'); ht.get('Bob')",
+        "expected": "'VVIP'"
+      },
+      {
+        "input": "ht = HashTableLinearProbe(2); ht.insert('a', 1); ht.insert('c', 2); ht.get('c')",
+        "expected": "2"
+      },
+      {
+        "input": "ht = HashTableLinearProbe(2); ht.insert('a', 1); ht.insert('c', 2); ht.insert('e', 3)",
+        "expected": "False"
+      },
+      {
+        "input": "ht = HashTableLinearProbe(8); ht.get('Ghost')",
+        "expected": "None"
+      }
     ]
   }
 ]

@@ -1,227 +1,321 @@
 /**
  * src/components/dashboard/DashboardPage.tsx
  * ──────────────────────────────────────────
- * Main dashboard showing 3 subject cards (DSA, NLP, AI) with circular
- * 70% Core Mastery meters. Each card shows module count by tier and
- * quick-launch buttons for Custom Algorithm Studio and Quiz Generator.
- * Greeting banner with user name and role badge.
+ * Clean, decluttered home dashboard:
+ *   - 3 concise Subject Cards (AI, NLP, DSA) with accurate MasteryMeters
+ *   - Scoreboard & Recent Quiz / Drill Activity section (persisted in SQLite)
+ *   - Concise Quick Launch actions (Custom Algo Studio, Quiz Generator, & Admin self-reset)
  */
 
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import {
+  ArrowRight,
+  Award,
+  Binary,
+  Bot,
+  Boxes,
+  BrainCircuit,
+  Code2,
+  Cpu,
+  FileQuestion,
+  RefreshCw,
+} from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 import { useProgressStore } from '../../stores/progressStore';
 import { getSubjectModules, getCoreModuleCount } from '../../lib/moduleRegistry';
+import { progressApi, type QuizScoreRecord } from '../../lib/tauriApi';
 import MasteryMeter from './MasteryMeter';
 
 const SUBJECTS = [
   {
-    key: 'DSA' as const,
-    emoji: '📦',
-    title: 'Data Structures & Algorithms',
-    description: 'Arrays, Trees, Graphs, Sorting, Dynamic Programming',
-    color: '#34d399',
+    key: 'AI' as const,
+    path: '/subject/ai',
+    icon: <Bot size={19} />,
+    title: 'Artificial Intelligence',
+    summary: 'Search, Puzzles, Logic, Bayes & Optimization',
   },
   {
     key: 'NLP' as const,
-    emoji: '📝',
+    path: '/subject/nlp',
+    icon: <BrainCircuit size={19} />,
     title: 'Natural Language Processing',
-    description: 'Tokenization, Embeddings, Attention, Transformers',
-    color: '#60a5fa',
+    summary: 'Tokens, Embeddings, Parsing & Transformers',
   },
   {
-    key: 'AI' as const,
-    emoji: '🤖',
-    title: 'Artificial Intelligence',
-    description: 'Search, Gradient Descent, Neural Networks, RL',
-    color: '#a78bfa',
+    key: 'DSA' as const,
+    path: '/subject/dsa',
+    icon: <Binary size={19} />,
+    title: 'Data Structures & Algorithms',
+    summary: 'Sorting, Graphs, Trees, DP & Backtracking',
   },
 ];
 
 export default function DashboardPage() {
   const navigate = useNavigate();
-  const user = useAuthStore((s) => s.user);
-  const { computeCoreMastery } = useProgressStore();
+  const { user, sessionToken } = useAuthStore();
+  const { computeCoreMastery, setModules, getSubjectModules: getUserProg } = useProgressStore();
+  const [scores, setScores] = useState<QuizScoreRecord[]>([]);
 
-  const getTimeGreeting = () => {
-    const hour = new Date().getHours();
-    if (hour < 12) return 'Good morning';
-    if (hour < 17) return 'Good afternoon';
-    return 'Good evening';
+  useEffect(() => {
+    if (!user) return;
+    progressApi
+      .getAllProgress(user.id)
+      .then((rows) => setModules(rows))
+      .catch(() => setModules([]));
+    progressApi
+      .getUserScores(user.id)
+      .then(setScores)
+      .catch(() => setScores([]));
+  }, [user, setModules]);
+
+  const handleResetOwnProgress = async () => {
+    if (!user || !sessionToken) return;
+    if (!confirm('Reset all your own course mastery and quiz scores?')) return;
+    await progressApi.resetUserProgress(sessionToken, user.id);
+    setModules([]);
+    setScores([]);
   };
 
   return (
     <div className="dashboard">
-      {/* Greeting */}
       <div className="dash-greeting">
-        <h1 className="dash-welcome">
-          {getTimeGreeting()}, {user?.full_name?.split(' ')[0]} 👋
-        </h1>
-        <p className="dash-subtitle">
-          Continue your learning journey — explore, practice, master.
-        </p>
+        <div>
+          <h1 className="dash-welcome">
+            Welcome, {user?.full_name?.split(' ')[0]}
+          </h1>
+          <p className="dash-subtitle">
+            {user?.reg_no ? `${user.reg_no} · ` : ''}{user?.role === 'faculty' ? 'Employee' : user?.role}
+          </p>
+        </div>
+
+        {user?.role === 'admin' && (
+          <button type="button" className="dash-reset-btn" onClick={handleResetOwnProgress}>
+            <RefreshCw size={13} /> Reset My Progress
+          </button>
+        )}
       </div>
 
-      {/* Subject Cards */}
+      {/* 3 Domain Cards */}
       <div className="dash-subjects">
         {SUBJECTS.map((subject) => {
           const modules = getSubjectModules(subject.key);
           const coreCount = getCoreModuleCount(subject.key);
           const mastery = computeCoreMastery(subject.key);
-          const basicCount = modules.filter((m) => m.tier === 'basic').length;
-          const enhancedCount = modules.filter((m) => m.tier === 'enhanced').length;
-          const advancedCount = modules.filter((m) => m.tier === 'advanced').length;
+          const masteredCount = getUserProg(subject.key).filter((m) => m.status === 'mastered').length;
 
           return (
             <div
               key={subject.key}
               className="dash-subject-card"
-              onClick={() => navigate(`/module/${modules[0]?.id ?? ''}`)}
-              style={{ '--card-accent': subject.color } as React.CSSProperties}
+              onClick={() => navigate(subject.path)}
             >
               <div className="card-header">
                 <div className="card-info">
                   <h2 className="card-title">
-                    <span className="card-emoji">{subject.emoji}</span>
+                    <span className="card-icon-wrap">{subject.icon}</span>
                     {subject.title}
                   </h2>
-                  <p className="card-desc">{subject.description}</p>
+                  <p className="card-desc">{subject.summary}</p>
                 </div>
                 <MasteryMeter
                   percentage={mastery}
-                  size={72}
-                  label="70% Core Mastery"
-                  moduleStats={{ mastered: 0, total: coreCount }}
+                  size={66}
+                  label="Core"
+                  moduleStats={{ mastered: masteredCount, total: coreCount }}
                 />
               </div>
 
-              {/* Tier breakdown */}
-              <div className="card-tiers">
-                <span className="tier-pill tier-basic">
-                  Basic: {basicCount}
+              <div className="card-footer">
+                <span className="tier-pill">{modules.length} topics</span>
+                <span className="card-open-link">
+                  Open Track <ArrowRight size={13} />
                 </span>
-                <span className="tier-pill tier-enhanced">
-                  Enhanced: {enhancedCount}
-                </span>
-                {advancedCount > 0 && (
-                  <span className="tier-pill tier-advanced">
-                    Advanced: {advancedCount}
-                  </span>
-                )}
               </div>
             </div>
           );
         })}
       </div>
 
-      {/* Quick Actions */}
-      <div className="dash-actions">
-        <h3 className="dash-section-title">Quick Actions</h3>
-        <div className="dash-action-row">
-          <button className="dash-action-btn" onClick={() => navigate('/studio')}>
-            <span className="action-emoji">🔬</span>
-            <div>
-              <p className="action-title">Custom Algorithm Studio</p>
-              <p className="action-desc">Write & visualize your own algorithms</p>
-            </div>
-          </button>
-          <button className="dash-action-btn" onClick={() => navigate('/quiz')}>
-            <span className="action-emoji">📄</span>
-            <div>
-              <p className="action-title">Quiz Generator</p>
-              <p className="action-desc">Generate quizzes from PDFs or topics</p>
-            </div>
-          </button>
+      {/* Quick Workspace Tools */}
+      <div className="dash-action-row">
+        <button type="button" className="dash-action-btn" onClick={() => navigate('/playground')}>
+          <span className="action-icon-box"><Boxes size={18} /></span>
+          <div>
+            <p className="action-title">Playground Simulator</p>
+            <p className="action-desc">Test all concepts or draw graphs &amp; trees freely</p>
+          </div>
+          <ArrowRight size={15} style={{ marginLeft: 'auto', color: 'var(--text-tertiary)' }} />
+        </button>
+        <button type="button" className="dash-action-btn" onClick={() => navigate('/studio')}>
+          <span className="action-icon-box"><Code2 size={18} /></span>
+          <div>
+            <p className="action-title">Custom Algo Studio</p>
+            <p className="action-desc">Run and visualize your own algorithms</p>
+          </div>
+          <ArrowRight size={15} style={{ marginLeft: 'auto', color: 'var(--text-tertiary)' }} />
+        </button>
+        <button type="button" className="dash-action-btn" onClick={() => navigate('/quiz')}>
+          <span className="action-icon-box"><FileQuestion size={18} /></span>
+          <div>
+            <p className="action-title">Quiz Generator</p>
+            <p className="action-desc">Practice MCQs from topics or PDFs</p>
+          </div>
+          <ArrowRight size={15} style={{ marginLeft: 'auto', color: 'var(--text-tertiary)' }} />
+        </button>
+        <button type="button" className="dash-action-btn" onClick={() => navigate('/models')}>
+          <span className="action-icon-box"><Cpu size={18} /></span>
+          <div>
+            <p className="action-title">AI Models</p>
+            <p className="action-desc">Install, start, or manage local models</p>
+          </div>
+          <ArrowRight size={15} style={{ marginLeft: 'auto', color: 'var(--text-tertiary)' }} />
+        </button>
+      </div>
+
+      {/* Scores Tracker */}
+      <div className="dash-scores-card">
+        <div className="dash-scores-head">
+          <Award size={17} />
+          <h3>Recent Scores &amp; Assessments</h3>
+          <span className="dash-scores-count">{scores.length} recorded</span>
         </div>
+        {scores.length === 0 ? (
+          <p className="dash-scores-empty">
+            No completed quizzes yet. Finish a Module Mastery Check or Quiz Generator session to log scores here.
+          </p>
+        ) : (
+          <div className="dash-scores-list">
+            {scores.map((s) => {
+              const pct = Math.round((s.score / Math.max(1, s.total)) * 100);
+              return (
+                <div key={s.id} className="score-row">
+                  <div>
+                    <div className="score-topic">{s.topic}</div>
+                    <div className="score-meta">
+                      {s.source_type.toUpperCase()} · {s.difficulty}
+                    </div>
+                  </div>
+                  <div className="score-badge">
+                    {s.score}/{s.total} ({pct}%)
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <style>{`
         .dashboard {
-          padding: 28px 32px;
-          max-width: 960px;
+          padding: 24px 28px;
+          width: 100%;
+          max-width: 1180px;
+          margin: 0 auto;
+          display: flex;
+          flex-direction: column;
+          gap: 20px;
         }
-        .dash-greeting { margin-bottom: 28px; }
-        .dash-welcome {
-          font-size: 1.6rem;
-          font-weight: 700;
-          margin-bottom: 6px;
+        .dash-greeting {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 12px;
         }
-        .dash-subtitle {
-          color: var(--text-secondary);
-          font-size: 0.95rem;
+        .dash-welcome { font-size: 1.45rem; font-weight: 800; color: var(--text-primary); }
+        .dash-subtitle { color: var(--text-secondary); font-size: 0.84rem; font-family: var(--font-mono); }
+        .dash-reset-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 7px 12px;
+          background: var(--bg-secondary);
+          border: 1px solid var(--border-primary);
+          border-radius: var(--radius-sm);
+          color: var(--text-primary);
+          font-size: 0.78rem;
+          font-weight: 600;
+          cursor: pointer;
         }
+        .dash-reset-btn:hover { border-color: var(--accent-primary); }
         .dash-subjects {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-          gap: 16px;
-          margin-bottom: 32px;
+          grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+          gap: 14px;
         }
         .dash-subject-card {
           background: var(--bg-secondary);
           border: 1px solid var(--border-primary);
-          border-radius: var(--radius-lg);
-          padding: 20px;
+          border-radius: var(--radius-md);
+          padding: 18px;
           cursor: pointer;
-          transition: all 0.2s;
+          transition: border-color 0.15s, transform 0.15s;
         }
         .dash-subject-card:hover {
-          border-color: var(--card-accent, var(--accent-primary));
-          box-shadow: 0 0 0 1px var(--card-accent, var(--accent-primary));
+          border-color: var(--accent-primary);
+          transform: translateY(-2px);
         }
         .card-header {
           display: flex;
           justify-content: space-between;
           align-items: flex-start;
-          gap: 16px;
-          margin-bottom: 14px;
+          gap: 12px;
+          margin-bottom: 12px;
         }
         .card-info { flex: 1; }
         .card-title {
-          font-size: 1rem;
-          font-weight: 600;
-          margin-bottom: 6px;
+          font-size: 0.98rem;
+          font-weight: 700;
+          margin-bottom: 4px;
           display: flex;
           align-items: center;
           gap: 8px;
+          color: var(--text-primary);
         }
-        .card-emoji { font-size: 1.2rem; }
-        .card-desc {
-          color: var(--text-secondary);
-          font-size: 0.82rem;
-          line-height: 1.4;
+        .card-icon-wrap {
+          width: 28px;
+          height: 28px;
+          border-radius: var(--radius-sm);
+          background: var(--bg-tertiary);
+          border: 1px solid var(--border-primary);
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
         }
-        .card-tiers {
+        .card-desc { color: var(--text-secondary); font-size: 0.8rem; }
+        .card-footer {
           display: flex;
-          gap: 6px;
-          flex-wrap: wrap;
+          align-items: center;
+          justify-content: space-between;
         }
         .tier-pill {
-          font-size: 0.7rem;
+          font-size: 0.72rem;
           font-weight: 600;
-          padding: 3px 8px;
+          padding: 2px 8px;
           border-radius: var(--radius-full);
           background: var(--bg-tertiary);
+          color: var(--text-secondary);
+          border: 1px solid var(--border-primary);
         }
-        .tier-basic { color: var(--accent-success); }
-        .tier-enhanced { color: var(--accent-primary); }
-        .tier-advanced { color: var(--accent-warning); }
-        .dash-actions { margin-top: 8px; }
-        .dash-section-title {
-          font-size: 0.8rem;
-          font-weight: 600;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-          color: var(--text-tertiary);
-          margin-bottom: 12px;
+        .card-open-link {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          font-size: 0.78rem;
+          font-weight: 700;
+          color: var(--text-primary);
         }
         .dash-action-row {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+          grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
           gap: 12px;
         }
         .dash-action-btn {
           display: flex;
           align-items: center;
-          gap: 14px;
+          gap: 12px;
           padding: 14px 16px;
           background: var(--bg-secondary);
           border: 1px solid var(--border-primary);
@@ -229,22 +323,58 @@ export default function DashboardPage() {
           cursor: pointer;
           text-align: left;
           font-family: var(--font-sans);
-          transition: all 0.2s;
         }
-        .dash-action-btn:hover {
-          background: var(--bg-hover);
-          border-color: var(--accent-primary);
-        }
-        .action-emoji { font-size: 1.5rem; }
-        .action-title {
-          font-size: 0.9rem;
-          font-weight: 600;
+        .dash-action-btn:hover { border-color: var(--accent-primary); background: var(--bg-hover); }
+        .action-icon-box {
+          width: 34px;
+          height: 34px;
+          border-radius: var(--radius-sm);
+          background: var(--bg-tertiary);
+          border: 1px solid var(--border-primary);
+          display: flex;
+          align-items: center;
+          justify-content: center;
           color: var(--text-primary);
-          margin-bottom: 2px;
+          flex-shrink: 0;
         }
-        .action-desc {
+        .action-title { font-size: 0.88rem; font-weight: 700; color: var(--text-primary); }
+        .action-desc { font-size: 0.76rem; color: var(--text-secondary); }
+        .dash-scores-card {
+          background: var(--bg-secondary);
+          border: 1px solid var(--border-primary);
+          border-radius: var(--radius-md);
+          padding: 16px 18px;
+        }
+        .dash-scores-head {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 12px;
+          color: var(--text-primary);
+        }
+        .dash-scores-head h3 { font-size: 0.94rem; font-weight: 700; flex: 1; }
+        .dash-scores-count { font-size: 0.74rem; color: var(--text-tertiary); font-family: var(--font-mono); }
+        .dash-scores-empty { font-size: 0.82rem; color: var(--text-tertiary); }
+        .dash-scores-list { display: flex; flex-direction: column; gap: 6px; }
+        .score-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 9px 12px;
+          background: var(--bg-tertiary);
+          border: 1px solid var(--border-primary);
+          border-radius: var(--radius-sm);
+        }
+        .score-topic { font-size: 0.84rem; font-weight: 600; color: var(--text-primary); }
+        .score-meta { font-size: 0.72rem; color: var(--text-tertiary); font-family: var(--font-mono); }
+        .score-badge {
           font-size: 0.78rem;
-          color: var(--text-secondary);
+          font-weight: 700;
+          font-family: var(--font-mono);
+          padding: 3px 9px;
+          border-radius: var(--radius-full);
+          border: 1px solid var(--accent-primary);
+          color: var(--text-primary);
         }
       `}</style>
     </div>

@@ -1,37 +1,37 @@
 /**
  * src/styles/theme.ts
  * ───────────────────
- * TypeScript theme token constants mirroring CSS custom properties.
- * Used for inline styles and JavaScript-driven theming where CSS
- * variables aren't directly accessible (e.g., Canvas rendering).
+ * Exported flat theme token sets for components and SVG/Canvas layers.
+ * Strictly zero gradients; Dark (#080808 / #cdcbca / #d41514) and Projector (#ffffff / #080808 / #e10600).
  */
 
-export const theme = {
-  colors: {
-    bgPrimary: '#0f1117',
-    bgSecondary: '#1a1d27',
-    bgTertiary: '#242837',
-    bgHover: '#2d3148',
-    textPrimary: '#e8eaed',
-    textSecondary: '#9aa0b0',
-    textTertiary: '#636980',
-    accentPrimary: '#60a5fa',
-    accentSuccess: '#34d399',
-    accentWarning: '#fbbf24',
-    accentError: '#f87171',
-    border: '#2d3148',
+export const THEME = {
+  dark: {
+    bgPrimary: '#080808',
+    bgSecondary: '#101010',
+    bgTertiary: '#181818',
+    textPrimary: '#cdcbca',
+    textSecondary: '#a3a1a0',
+    textTertiary: '#7a7877',
+    accent: '#d41514',
+    accentHover: '#f02827',
+    border: '#2a2a2a',
+    success: '#22c55e',
+    warning: '#f59e0b',
+    error: '#d41514',
   },
-  radius: {
-    sm: '6px',
-    md: '10px',
-    lg: '16px',
-    full: '9999px',
-  },
-  sizing: {
-    sidebarWidth: 260,
-    headerHeight: 56,
-    bottomNavHeight: 48,
+  projector: {
+    bgPrimary: '#ffffff',
+    bgSecondary: '#f4f4f4',
+    bgTertiary: '#e6e6e6',
+    textPrimary: '#080808',
+    textSecondary: '#2a2a2a',
+    textTertiary: '#4a4a4a',
+    accent: '#e10600',
+    accentHover: '#b50500',
+    border: '#2a2a2a',
+    success: '#0f766e',
+    warning: '#b45309',
+    error: '#e10600',
   },
 } as const;
-
-export type Theme = typeof theme;

@@ -10,6 +10,7 @@
 //! All writes update the `updated_at` timestamp automatically.
 //! Uses AppDb (sqlx::SqlitePool) for direct Rust-side database access.
 
+use crate::auth::session::SessionStore;
 use crate::db::AppDb;
 use serde::{Deserialize, Serialize};
 use tauri::State;
@@ -357,4 +358,112 @@ pub async fn record_drill_attempt(
         "attempts": attempts,
         "passed": drill_passed
     }))
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, sqlx::FromRow)]
+pub struct QuizScoreRecord {
+    pub id: String,
+    pub user_id: String,
+    pub source_type: String,
+    pub topic: String,
+    pub difficulty: String,
+    pub score: i32,
+    pub total: i32,
+    pub created_at: String,
+}
+
+#[tauri::command]
+pub async fn record_quiz_score(
+    user_id: String,
+    source_type: String,
+    topic: String,
+    difficulty: String,
+    score: i32,
+    total: i32,
+    db: State<'_, AppDb>,
+) -> Result<QuizScoreRecord, String> {
+    let id = uuid::Uuid::new_v4().to_string();
+    let now = chrono::Utc::now().to_rfc3339();
+
+    sqlx::query(
+        "INSERT INTO quiz_scores (id, user_id, source_type, topic, difficulty, score, total, created_at) \
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    )
+    .bind(&id)
+    .bind(&user_id)
+    .bind(&source_type)
+    .bind(&topic)
+    .bind(&difficulty)
+    .bind(score)
+    .bind(total)
+    .bind(&now)
+    .execute(&db.pool)
+    .await
+    .map_err(|e| format!("Failed to record quiz score: {}", e))?;
+
+    Ok(QuizScoreRecord {
+        id,
+        user_id,
+        source_type,
+        topic,
+        difficulty,
+        score,
+        total,
+        created_at: now,
+    })
+}
+
+#[tauri::command]
+pub async fn get_user_scores(
+    user_id: String,
+    db: State<'_, AppDb>,
+) -> Result<Vec<QuizScoreRecord>, String> {
+    let rows: Vec<QuizScoreRecord> = sqlx::query_as(
+        "SELECT id, user_id, source_type, topic, difficulty, score, total, created_at \
+         FROM quiz_scores WHERE user_id = ? ORDER BY created_at DESC LIMIT 30",
+    )
+    .bind(&user_id)
+    .fetch_all(&db.pool)
+    .await
+    .map_err(|e| format!("Failed to load quiz scores: {}", e))?;
+
+    Ok(rows)
+}
+
+/// Reset all module progress and recorded quiz scores for a user ID
+/// (requires valid Admin session).
+#[tauri::command]
+pub async fn reset_user_progress(
+    session_token: String,
+    target_user_id: String,
+    session_store: State<'_, SessionStore>,
+    db: State<'_, AppDb>,
+) -> Result<bool, String> {
+    let caller_id = session_store
+        .validate_session(&session_token)
+        .ok_or_else(|| "Authentication required: invalid or expired session".to_string())?;
+
+    let role: Option<(String,)> = sqlx::query_as("SELECT role FROM users WHERE id = ?")
+        .bind(&caller_id)
+        .fetch_optional(&db.pool)
+        .await
+        .map_err(|e| format!("Authorization check failed: {}", e))?;
+
+    if role.map(|r| r.0) != Some("admin".to_string()) {
+        return Err("Forbidden: admin privileges required to reset progress".to_string());
+    }
+
+    sqlx::query("DELETE FROM module_progress WHERE user_id = ?")
+        .bind(&target_user_id)
+        .execute(&db.pool)
+        .await
+        .map_err(|e| format!("Failed to reset progress: {}", e))?;
+
+    sqlx::query("DELETE FROM quiz_scores WHERE user_id = ?")
+        .bind(&target_user_id)
+        .execute(&db.pool)
+        .await
+        .map_err(|e| format!("Failed to reset scores: {}", e))?;
+
+    Ok(true)
 }

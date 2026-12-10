@@ -10,6 +10,7 @@
 
 import { create } from 'zustand';
 import type { ModuleProgress } from '../lib/tauriApi';
+import { getCoreModuleCount } from '../lib/moduleRegistry';
 
 interface ProgressState {
   /** All module progress records for the current user */
@@ -52,12 +53,15 @@ export const useProgressStore = create<ProgressState>((set, get) => ({
    * Percentage = mastered core modules / total core modules × 100
    */
   computeCoreMastery: (subject) => {
-    const coreModules = get().modules.filter(
-      (m) => m.subject === subject && (m.tier === 'basic' || m.tier === 'enhanced')
-    );
-    if (coreModules.length === 0) return 0;
-    const mastered = coreModules.filter((m) => m.status === 'mastered').length;
-    return Math.round((mastered / coreModules.length) * 100);
+    const totalCore = getCoreModuleCount(subject as 'DSA' | 'NLP' | 'AI');
+    if (totalCore === 0) return 0;
+    const mastered = get().modules.filter(
+      (m) =>
+        m.subject === subject &&
+        (m.tier === 'basic' || m.tier === 'enhanced') &&
+        m.status === 'mastered'
+    ).length;
+    return Math.min(100, Math.round((mastered / totalCore) * 100));
   },
 
   getSubjectModules: (subject) =>

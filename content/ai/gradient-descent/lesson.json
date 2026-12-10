@@ -1,404 +1,59 @@
-/**
- * lesson.json — Gradient Descent
- * Comedy Concept: "Blindfolded Mountain Hiker"
- *
- * Imagine you're blindfolded on a mountain and your only goal is to reach the
- * lowest valley. You can't see a thing — all you can do is feel the slope
- * beneath your boots. Steep downhill? Take a big step! Flat-ish ground?
- * Tiny shuffle. That's gradient descent in a nutshell.
- *
- * 8 lesson steps, each with 2-3 VIZ_FRAMEs using the "plot" engine.
- */
 [
   {
     "step": 1,
-    "title": "The Optimization Problem — Why Are We on This Mountain?",
-    "explanation": "Every machine-learning model has parameters (think of them as GPS coordinates on the mountain). We want to find the parameter values that make our model's predictions as *good* as possible — which means making the *error* as *small* as possible. In hiker terms: the elevation IS the error, and the valley floor is the sweet spot. Our blindfolded hiker just woke up at a random spot on the mountain and thought, 'Well, downhill it is!'",
+    "title": "First-Order Convex Optimization Formulation",
+    "explanation": "Gradient Descent minimizes a differentiable objective functional J(theta): R^d -> R by iteratively stepping opposite to the local gradient vector grad_theta J(theta), which points in the direction of steepest ascent. The update rule is theta_{t+1} = theta_t - eta * grad J(theta_t), where eta > 0 denotes the step size (learning rate).",
     "frames": [
       {
         "step": 1,
-        "line": 0,
+        "line": 1,
         "engine": "plot",
         "action": "plot_loss",
         "payload": {
-          "function": "0.5 * (x - 3)^2 + 1",
-          "xRange": [-2, 8],
-          "yRange": [0, 14],
-          "xlabel": "Parameter (x)",
-          "ylabel": "Loss (elevation)",
-          "title": "The Mountain of Loss",
-          "marker": { "x": 7, "label": "You are HERE 🧑‍🦯", "color": "#e74c3c" }
+          "xRange": [-2, 9],
+          "marker": { "x": 8.0, "label": "theta_0 = 8.0" },
+          "title": "Objective J(theta) = 0.5 * (theta - 3)^2 + 1"
         },
-        "caption": "Our blindfolded hiker spawns at x = 7 — way up on the mountainside. The valley bottom (minimum loss) is at x = 3."
+        "caption": "Step 1 (Initialization): Initialize theta_0 = 8.0 where quadratic loss J(8.0) = 13.5 and derivative dJ/dtheta = +5.0."
       },
       {
         "step": 2,
-        "line": 0,
+        "line": 2,
         "engine": "plot",
-        "action": "plot_loss",
-        "payload": {
-          "function": "sin(x) + 0.1*x^2",
-          "xRange": [-6, 6],
-          "yRange": [-2, 6],
-          "xlabel": "Parameter (x)",
-          "ylabel": "Loss",
-          "title": "Real Mountains Have Bumps",
-          "annotations": ["local min", "global min"]
-        },
-        "caption": "Real loss landscapes aren't smooth ski slopes — they've got bumps, ridges, and sneaky false valleys. Our hiker needs a strategy!"
+        "action": "gradient_step",
+        "payload": { "x": 6.5, "y": 7.125, "label": "t=1 (eta=0.3)" },
+        "caption": "Step 2 (Iteration 1): theta_1 = 8.0 - 0.3 * (8.0 - 3.0) = 6.50; loss decreases strictly from 13.5 to 7.125."
       }
     ]
   },
   {
     "step": 2,
-    "title": "Loss Functions — Measuring How Lost You Are",
-    "explanation": "A loss function (a.k.a. cost function) tells us *how wrong* our model is. It's the altimeter strapped to our blindfolded hiker's wrist — the only number they can read. Common loss functions include Mean Squared Error (MSE) for regression ('how far off are my guesses on average?') and Cross-Entropy for classification ('how confused am I about which class this is?'). Lower loss = closer to the valley = happier hiker.",
+    "title": "Step-Size Stability & Asymptotic Convergence",
+    "explanation": "For an L-smooth convex objective, convergence is guaranteed when 0 < eta < 2/L. Because ||grad J(theta)|| diminishes proportionally near a stationary minimum theta*, step magnitudes shrink automatically without oscillation, whereas overly large eta > 2/L causes divergence across the valley.",
     "frames": [
-      {
-        "step": 1,
-        "line": 0,
-        "engine": "plot",
-        "action": "plot_loss",
-        "payload": {
-          "function": "MSE",
-          "points": [
-            { "predicted": 2.5, "actual": 3.0 },
-            { "predicted": 1.0, "actual": 0.5 },
-            { "predicted": 4.0, "actual": 4.5 }
-          ],
-          "formula": "MSE = (1/n) Σ (yᵢ - ŷᵢ)²",
-          "result": 0.1667,
-          "title": "Mean Squared Error"
-        },
-        "caption": "MSE squares each error so big mistakes hurt MORE. It's like the mountain getting exponentially steeper when you're way off course."
-      },
-      {
-        "step": 2,
-        "line": 0,
-        "engine": "plot",
-        "action": "plot_loss",
-        "payload": {
-          "type": "surface_comparison",
-          "losses": ["MSE", "MAE", "Cross-Entropy"],
-          "highlight": "MSE",
-          "title": "Loss Function Zoo"
-        },
-        "caption": "Different loss functions = different mountain shapes. MSE gives a smooth parabolic bowl — great for hiking. Cross-Entropy is steeper near the edges — motivating when you're really wrong!"
-      },
       {
         "step": 3,
-        "line": 0,
+        "line": 3,
         "engine": "plot",
-        "action": "plot_loss",
-        "payload": {
-          "function": "(x - 3)^2 + (y - 2)^2",
-          "type": "contour",
-          "xRange": [-1, 7],
-          "yRange": [-2, 6],
-          "title": "Contour Map — The Hiker's Secret Weapon",
-          "marker": { "x": 6, "y": 5, "label": "Start" }
-        },
-        "caption": "Contour plots are like topographic maps. Tight circles = steep slopes. Our blindfolded hiker can't see the map, but WE can. 😎"
-      }
-    ]
-  },
-  {
-    "step": 3,
-    "title": "The Gradient — Feeling the Slope Under Your Boots",
-    "explanation": "The gradient is a vector of partial derivatives — but forget that for a second. For our blindfolded hiker, the gradient is *the slope felt under each boot*. If the ground tilts steeply to the right, the gradient points RIGHT (uphill). We walk in the OPPOSITE direction — downhill! In math: ∇f(x) tells us the direction of steepest ASCENT, so we go -∇f(x) for steepest DESCENT. The hiker doesn't need eyes, just sensitive feet.",
-    "frames": [
-      {
-        "step": 1,
-        "line": 0,
-        "engine": "plot",
-        "action": "draw_gradient",
-        "payload": {
-          "function": "x^2",
-          "point": 4,
-          "gradient": 8,
-          "tangentLine": true,
-          "arrowDirection": "negative",
-          "title": "Gradient of f(x) = x² at x = 4"
-        },
-        "caption": "At x = 4, the slope (gradient) is 2×4 = 8. That's steep! The arrow points DOWNHILL — the direction our hiker should stumble."
+        "action": "gradient_step",
+        "payload": { "x": 5.45, "y": 4.001, "label": "t=2" },
+        "caption": "Step 3 (Iteration 2): Gradient weakens to +3.50; update moves theta_2 = 5.45 as curvature flattens."
       },
       {
-        "step": 2,
-        "line": 0,
+        "step": 4,
+        "line": 4,
         "engine": "plot",
-        "action": "draw_gradient",
-        "payload": {
-          "function": "x^2",
-          "point": 1,
-          "gradient": 2,
-          "tangentLine": true,
-          "arrowDirection": "negative",
-          "title": "Gradient at x = 1 — Getting Flatter"
-        },
-        "caption": "At x = 1, slope = 2×1 = 2. Much gentler! The hiker's steps naturally shrink as the valley flattens. Nature's own braking system."
+        "action": "gradient_step",
+        "payload": { "x": 4.715, "y": 2.47, "label": "t=3" },
+        "caption": "Step 4 (Iteration 3): Contraction factor (1 - eta) = 0.7 narrows residual error exponentially."
       },
       {
-        "step": 3,
-        "line": 0,
+        "step": 5,
+        "line": 5,
         "engine": "plot",
-        "action": "draw_gradient",
-        "payload": {
-          "function": "(x-2)^2 + (y-3)^2",
-          "type": "vector_field",
-          "xRange": [-1, 5],
-          "yRange": [0, 6],
-          "title": "2D Gradient Field — Arrows Everywhere!"
-        },
-        "caption": "In 2D, the gradient is a vector with TWO components. Every arrow points uphill; flip them and you've got a trail map to the valley!"
-      }
-    ]
-  },
-  {
-    "step": 4,
-    "title": "Learning Rate — How Big Are Your Steps?",
-    "explanation": "The learning rate (α) controls step size. Too big? You leap OVER the valley and land on the opposite mountainside — then bounce back and forth forever like a blindfolded ping-pong ball. Too small? You'll reach the valley floor sometime around the heat death of the universe. The sweet spot is a step size that's big enough to make progress but small enough to not overshoot. The update rule: x_new = x_old − α × gradient.",
-    "frames": [
-      {
-        "step": 1,
-        "line": 0,
-        "engine": "plot",
-        "action": "compare_learning_rates",
-        "payload": {
-          "function": "x^2",
-          "startX": 5,
-          "learningRates": [0.01, 0.1, 0.5],
-          "iterations": 20,
-          "labels": ["Too Tiny (α=0.01)", "Just Right (α=0.1)", "Too Big (α=0.5)"],
-          "colors": ["#3498db", "#2ecc71", "#e74c3c"],
-          "title": "Learning Rate Showdown"
-        },
-        "caption": "Three hikers start at x = 5. Tiny-step hiker barely moves. Goldilocks hiker glides to the bottom. Big-step hiker is BOUNCING off the walls! 🏓"
-      },
-      {
-        "step": 2,
-        "line": 0,
-        "engine": "plot",
-        "action": "compare_learning_rates",
-        "payload": {
-          "function": "x^2",
-          "startX": 5,
-          "learningRate": 1.1,
-          "iterations": 10,
-          "title": "α > 1 — DIVERGENCE! 💥",
-          "diverging": true
-        },
-        "caption": "With α = 1.1 on f(x)=x², each step INCREASES the loss! The hiker isn't descending — they're being launched into orbit. Houston, we have a problem."
-      }
-    ]
-  },
-  {
-    "step": 5,
-    "title": "The Gradient Descent Algorithm — The Full Hike",
-    "explanation": "Here's the complete recipe: (1) Start at a random position. (2) Compute the gradient (feel the slope). (3) Take a step opposite to the gradient, scaled by the learning rate. (4) Repeat until the gradient is ~0 (flat ground = valley bottom!) or you've taken enough steps. In code: `x = x - lr * gradient(x)`. Our blindfolded hiker has been doing this instinctively — shuffle, feel, step, repeat. Congratulations, you've been doing calculus with your feet!",
-    "frames": [
-      {
-        "step": 1,
-        "line": 0,
-        "engine": "plot",
-        "action": "plot_trajectory",
-        "payload": {
-          "function": "x^2",
-          "startX": 5,
-          "learningRate": 0.15,
-          "iterations": 15,
-          "showSteps": true,
-          "title": "Gradient Descent in Action",
-          "trajectory": [5.0, 3.5, 2.45, 1.715, 1.2005, 0.8404, 0.5882, 0.4118, 0.2882, 0.2018, 0.1412, 0.0989, 0.0692, 0.0484, 0.0339]
-        },
-        "caption": "Watch the hiker's journey! Big steps at first (steep slope), then smaller and smaller steps as the valley flattens out. Textbook descent! 📖🥾"
-      },
-      {
-        "step": 2,
-        "line": 0,
-        "engine": "plot",
-        "action": "plot_trajectory",
-        "payload": {
-          "type": "loss_over_time",
-          "losses": [25.0, 12.25, 6.0, 2.94, 1.44, 0.71, 0.35, 0.17, 0.08, 0.04, 0.02, 0.01, 0.005, 0.002, 0.001],
-          "xlabel": "Iteration",
-          "ylabel": "Loss",
-          "title": "Loss Curve — Watching the Altimeter Drop"
-        },
-        "caption": "The loss drops sharply at first, then tapers off. This classic 'hockey stick' shape means the hiker is slowing down near the bottom. Almost there!"
-      },
-      {
-        "step": 3,
-        "line": 0,
-        "engine": "plot",
-        "action": "plot_trajectory",
-        "payload": {
-          "function": "(x-2)^2 + (y-3)^2",
-          "type": "contour_trajectory",
-          "start": { "x": 6, "y": 0 },
-          "learningRate": 0.1,
-          "iterations": 20,
-          "title": "2D Descent on a Contour Map"
-        },
-        "caption": "In 2D, our hiker spirals inward toward the bullseye. Each arrow follows the steepest downhill direction. Bullseye = minimum loss! 🎯"
-      }
-    ]
-  },
-  {
-    "step": 6,
-    "title": "Local vs. Global Minima — The False Valley Trap",
-    "explanation": "Plot twist: mountains can have multiple valleys! A local minimum is a dip that LOOKS like the bottom, but there's an even deeper valley somewhere else (the global minimum). Our blindfolded hiker reaches flat ground and celebrates — but they're on a ledge, not the true valley floor. This is why initialization matters, and why smarter strategies (like momentum or random restarts) exist. Sometimes you need to roll through a small bump to find the real deal.",
-    "frames": [
-      {
-        "step": 1,
-        "line": 0,
-        "engine": "plot",
-        "action": "plot_loss",
-        "payload": {
-          "function": "x^4 - 8*x^2 + 5",
-          "xRange": [-4, 4],
-          "yRange": [-15, 25],
-          "annotations": [
-            { "x": -2, "label": "Global Min 🏆", "type": "global" },
-            { "x": 2, "label": "Local Min 😅", "type": "local" },
-            { "x": 0, "label": "Local Max 🏔️", "type": "saddle" }
-          ],
-          "title": "A Bumpy Landscape"
-        },
-        "caption": "Two valleys! If our hiker starts on the right side, they'll slide into the LOCAL minimum and think they've won. Spoiler: they haven't."
-      },
-      {
-        "step": 2,
-        "line": 0,
-        "engine": "plot",
-        "action": "plot_trajectory",
-        "payload": {
-          "function": "x^4 - 8*x^2 + 5",
-          "trajectories": [
-            { "startX": 3, "label": "Hiker A → Local Min", "color": "#e74c3c" },
-            { "startX": -3.5, "label": "Hiker B → Global Min", "color": "#2ecc71" }
-          ],
-          "learningRate": 0.01,
-          "iterations": 100,
-          "title": "Two Hikers, Two Fates"
-        },
-        "caption": "Same algorithm, different starting points, VERY different results. Hiker A settles for the shallow valley. Hiker B finds the grand canyon. Starting position matters!"
-      },
-      {
-        "step": 3,
-        "line": 0,
-        "engine": "plot",
-        "action": "plot_loss",
-        "payload": {
-          "type": "saddle_point",
-          "function": "x^3 - 3*x",
-          "point": 0,
-          "title": "Saddle Points — The Flat Plateau of Confusion",
-          "annotation": "gradient ≈ 0 but NOT a minimum!"
-        },
-        "caption": "Saddle points have near-zero gradient, so the hiker stops moving — but it's not a valley, it's a mountain pass! Momentum helps push through these traps."
-      }
-    ]
-  },
-  {
-    "step": 7,
-    "title": "Momentum — Giving the Hiker a Snowball",
-    "explanation": "Momentum is like rolling a snowball downhill — it accumulates speed! Instead of just using the current gradient, we add a fraction of the PREVIOUS step's velocity. This helps in two ways: (1) the hiker plows through small bumps and saddle points instead of getting stuck, and (2) the hiker moves faster in consistent directions. The update becomes: v = β×v_prev + gradient, then x = x − α×v. Think of β as the 'memory' — how much the hiker remembers their previous direction. β = 0.9 is a popular choice (90% memory, 10% new info).",
-    "frames": [
-      {
-        "step": 1,
-        "line": 0,
-        "engine": "plot",
-        "action": "show_momentum",
-        "payload": {
-          "function": "x^4 - 8*x^2 + 5",
-          "startX": 3,
-          "learningRate": 0.01,
-          "beta": 0.9,
-          "iterations": 100,
-          "showVelocity": true,
-          "title": "Momentum vs. Vanilla GD",
-          "comparison": {
-            "vanilla": { "trajectory": "gets stuck in local min", "color": "#e74c3c" },
-            "momentum": { "trajectory": "rolls through to global min", "color": "#2ecc71" }
-          }
-        },
-        "caption": "Vanilla GD (red) gets trapped in the local minimum. Momentum GD (green) builds up speed and rolls RIGHT THROUGH the bump to the global minimum! 🎳"
-      },
-      {
-        "step": 2,
-        "line": 0,
-        "engine": "plot",
-        "action": "show_momentum",
-        "payload": {
-          "type": "velocity_plot",
-          "velocities": [0, 0.6, 1.14, 1.63, 2.06, 2.45, 2.80, 3.11, 3.39, 3.63],
-          "xlabel": "Iteration",
-          "ylabel": "Velocity",
-          "title": "Snowball Effect — Velocity Building Up",
-          "beta": 0.9
-        },
-        "caption": "The velocity builds up over iterations like a snowball rolling downhill. After 10 steps, the hiker is ZOOMING. Wheeeee! ⛷️"
-      }
-    ]
-  },
-  {
-    "step": 8,
-    "title": "Learning Rate Schedules — Knowing When to Slow Down",
-    "explanation": "Smart hikers start with big bold steps and slow down as they approach the valley. That's a learning rate schedule! Common strategies: (1) Step decay — cut the learning rate in half every N epochs (like downshifting gears). (2) Exponential decay — multiply by 0.95 each epoch (smooth braking). (3) Cosine annealing — oscillate the rate using a cosine curve (the hiker occasionally speeds up to escape local minima, then slows down again). (4) Warm-up — start SLOW, then speed up, then slow down (the hiker stretches before running). Modern optimizers like Adam handle much of this automatically — they're like hikers with GPS and shock absorbers.",
-    "frames": [
-      {
-        "step": 1,
-        "line": 0,
-        "engine": "plot",
-        "action": "compare_learning_rates",
-        "payload": {
-          "type": "schedule_comparison",
-          "schedules": [
-            { "name": "Constant (α=0.01)", "values": "flat line at 0.01", "color": "#e74c3c" },
-            { "name": "Step Decay", "values": "drops by half every 10 epochs", "color": "#3498db" },
-            { "name": "Exponential Decay", "values": "smooth exponential decrease", "color": "#2ecc71" },
-            { "name": "Cosine Annealing", "values": "cosine wave from 0.01 to 0", "color": "#9b59b6" }
-          ],
-          "epochs": 50,
-          "xlabel": "Epoch",
-          "ylabel": "Learning Rate",
-          "title": "Learning Rate Schedules — Four Flavors"
-        },
-        "caption": "Four different braking strategies. Constant = no brakes. Step decay = pumping the brakes. Exponential = smooth braking. Cosine = that one driver who speeds up and slows down rhythmically."
-      },
-      {
-        "step": 2,
-        "line": 0,
-        "engine": "plot",
-        "action": "plot_trajectory",
-        "payload": {
-          "type": "loss_comparison",
-          "function": "0.5*x^2",
-          "strategies": [
-            { "name": "Constant LR", "finalLoss": 0.05 },
-            { "name": "Step Decay", "finalLoss": 0.001 },
-            { "name": "Cosine Annealing", "finalLoss": 0.0005 }
-          ],
-          "xlabel": "Epoch",
-          "ylabel": "Loss",
-          "title": "Effect of Schedules on Final Loss"
-        },
-        "caption": "With the right schedule, the hiker reaches a DEEPER valley. Cosine annealing wins here — the oscillations let the hiker explore before settling in. 🏕️"
-      },
-      {
-        "step": 3,
-        "line": 0,
-        "engine": "plot",
-        "action": "update_position",
-        "payload": {
-          "type": "optimizer_comparison",
-          "optimizers": ["SGD", "SGD + Momentum", "RMSProp", "Adam"],
-          "function": "(x-2)^2 + 10*(y-3)^2",
-          "start": { "x": 8, "y": 8 },
-          "iterations": 50,
-          "title": "Optimizer Showdown — Who Reaches the Valley First?"
-        },
-        "caption": "Adam combines momentum AND adaptive learning rates — it's like a blindfolded hiker with fancy smart-boots, a GPS watch, and a physics degree. 🥾🤓"
+        "action": "gradient_step",
+        "payload": { "x": 3.04, "y": 1.001, "label": "Converged (grad~0)" },
+        "caption": "Step 5 (Stationary Minimum): Parameter reaches neighborhood of theta* = 3.0 where |dJ/dtheta| < epsilon."
       }
     ]
   }

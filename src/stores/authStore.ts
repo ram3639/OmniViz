@@ -1,26 +1,15 @@
 /**
  * src/stores/authStore.ts
  * ───────────────────────
- * Zustand store managing authentication state.
- * Handles login/logout via Tauri commands, persists session token
- * in memory, and provides role-checking helpers for conditional UI.
+ * Zustand store managing Student/Employee ID authentication state.
+ * Supports login by Student/Employee ID, Student/Employee registration
+ * (Employee registration verified via 24h rotating Admin Key), and
+ * password updates for logged-in users.
  */
 
 import { create } from 'zustand';
 import { invoke } from '@tauri-apps/api/core';
-
-export interface UserResponse {
-  id: string;
-  full_name: string;
-  email: string;
-  role: 'admin' | 'faculty' | 'student';
-  is_active: boolean;
-}
-
-interface LoginResponse {
-  user: UserResponse;
-  session_token: string;
-}
+import type { UserResponse, LoginResponse } from '../lib/tauriApi';
 
 interface AuthState {
   user: UserResponse | null;
@@ -28,9 +17,10 @@ interface AuthState {
   isLoading: boolean;
   error: string | null;
 
-  login: (email: string, password: string) => Promise<void>;
-  registerStudent: (fullName: string, regNo: string, email: string, password: string) => Promise<void>;
-  registerFaculty: (fullName: string, email: string, password: string, facultyCode: string) => Promise<void>;
+  login: (identifier: string, password: string) => Promise<void>;
+  registerStudent: (fullName: string, studentId: string, password: string) => Promise<void>;
+  registerEmployee: (fullName: string, employeeId: string, password: string, adminKey: string) => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   logout: () => Promise<void>;
   clearError: () => void;
   setLoading: (loading: boolean) => void;
@@ -47,10 +37,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   isLoading: false,
   error: null,
 
-  login: async (email, password) => {
+  login: async (identifier, password) => {
     set({ isLoading: true, error: null });
     try {
-      const response = await invoke<LoginResponse>('login', { email, password });
+      const response = await invoke<LoginResponse>('login', { identifier, password });
       set({
         user: response.user,
         sessionToken: response.session_token,
@@ -63,11 +53,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  registerStudent: async (fullName, regNo, email, password) => {
+  registerStudent: async (fullName, studentId, password) => {
     set({ isLoading: true, error: null });
     try {
       await invoke<UserResponse>('register_student', {
-        fullName, regNo, email, password,
+        fullName,
+        studentId,
+        password,
       });
       set({ isLoading: false, error: null });
     } catch (err) {
@@ -76,17 +68,30 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  registerFaculty: async (fullName, email, password, facultyCode) => {
+  registerEmployee: async (fullName, employeeId, password, adminKey) => {
     set({ isLoading: true, error: null });
     try {
-      await invoke<UserResponse>('register_faculty', {
-        fullName, email, password, facultyCode,
+      await invoke<UserResponse>('register_employee', {
+        fullName,
+        employeeId,
+        password,
+        adminKey,
       });
       set({ isLoading: false, error: null });
     } catch (err) {
       set({ isLoading: false, error: String(err) });
       throw err;
     }
+  },
+
+  changePassword: async (currentPassword, newPassword) => {
+    const token = get().sessionToken;
+    if (!token) throw new Error('Not signed in');
+    await invoke<boolean>('change_password', {
+      sessionToken: token,
+      currentPassword,
+      newPassword,
+    });
   },
 
   logout: async () => {
@@ -95,7 +100,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       try {
         await invoke('logout', { sessionToken: token });
       } catch {
-        // Ignore logout errors — clear local state regardless
+        // Ignore logout errors
       }
     }
     set({ user: null, sessionToken: null, error: null });

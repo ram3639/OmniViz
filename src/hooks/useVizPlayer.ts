@@ -22,8 +22,8 @@ export type PlaybackState = 'stopped' | 'playing' | 'paused';
 /** Speed options available for playback (multipliers) */
 export const SPEED_OPTIONS = [0.25, 0.5, 1, 2, 4] as const;
 
-/** Default ms per frame at 1x speed */
-const BASE_FRAME_MS = 500;
+/** Default ms per frame at 1x speed (readable teaching cadence) */
+const BASE_FRAME_MS = 1250;
 
 interface UseVizPlayerReturn {
   /** Current playback state */
@@ -42,6 +42,8 @@ interface UseVizPlayerReturn {
   // Actions
   /** Load a new frame sequence (resets to frame 0, stopped) */
   loadFrames: (frames: VizFrame[]) => void;
+  /** Atomically load frames and start playback from frame 0 */
+  loadAndPlay: (frames: VizFrame[]) => void;
   /** Start or resume playback */
   play: () => void;
   /** Pause playback */
@@ -182,6 +184,27 @@ export function useVizPlayer(): UseVizPlayerReturn {
     stateRef.current = 'stopped';
   }, [pause]);
 
+  /** Atomically load frames and start playback from frame 0 */
+  const loadAndPlay = useCallback((newFrames: VizFrame[]) => {
+    if (animFrameRef.current !== null) {
+      cancelAnimationFrame(animFrameRef.current);
+      animFrameRef.current = null;
+    }
+    setFrames(newFrames);
+    framesRef.current = newFrames;
+    setCurrentFrameIndex(0);
+    indexRef.current = 0;
+    if (newFrames.length === 0) {
+      setState('stopped');
+      stateRef.current = 'stopped';
+      return;
+    }
+    setState('playing');
+    stateRef.current = 'playing';
+    lastTickRef.current = performance.now();
+    animFrameRef.current = requestAnimationFrame(tick);
+  }, [tick]);
+
   /** Reset to beginning */
   const reset = useCallback(() => {
     pause();
@@ -209,6 +232,7 @@ export function useVizPlayer(): UseVizPlayerReturn {
     progress: frames.length > 0 ? (currentFrameIndex / (frames.length - 1)) * 100 : 0,
 
     loadFrames,
+    loadAndPlay,
     play,
     pause,
     togglePlayPause,

@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:exe": "tauri build --bundles nsis",
+    "build:portable": "tauri build --no-bundle",
     "preview": "vite preview",
     "tauri": "tauri"
   },

@@ -1,510 +1,105 @@
-/**
- * lesson.json — Word Embeddings Module ("Embedding Nightclub")
- *
- * 8 lesson steps covering word embeddings from one-hot encoding to pre-trained models.
- * Comedy concept: Words are partygoers at a nightclub finding their "vibe" in vector space.
- * Each step uses the "plot" engine with 2-3 VIZ_FRAMEs for rich visual storytelling.
- */
 [
   {
     "step": 1,
-    "title": "Welcome to the Embedding Nightclub 🎶",
-    "explanation": "Imagine every word in a language is a person showing up to the hottest nightclub in town — the Embedding Nightclub. Right now, everyone's standing in the lobby with a name tag, but nobody knows who vibes with whom. Word embeddings are the DJ's algorithm for figuring out where each word belongs on the dance floor. Instead of treating words as arbitrary labels, embeddings give each word a list of numbers — coordinates in a high-dimensional 'vibe space.' Words that hang out in similar sentences (like 'king' and 'queen') end up dancing near each other. Words that have nothing in common (like 'pizza' and 'eigenvalue') are on opposite sides of the club. The goal? Turn meaningless text labels into rich numerical vectors that capture meaning, relationships, and context.",
+    "title": "Distributional Hypothesis & Dense Vector Spaces",
+    "explanation": "According to the Distributional Hypothesis (Harris, 1954; Firth, 1957), words occurring in similar syntactic and semantic contexts acquire correlated representations. Unlike orthogonal O(|V|)-sparse one-hot vectors (whose pairwise dot products equal zero), dense embeddings map words into R^d (d << |V|), preserving semantic similarity via geometric proximity.",
     "frames": [
       {
         "step": 1,
-        "line": 0,
+        "line": 1,
         "engine": "plot",
         "action": "plot_point",
         "payload": {
           "points": [
-            { "id": "word_king", "label": "king", "x": 0.1, "y": 0.9, "color": "#FFD700", "size": 14 },
-            { "id": "word_queen", "label": "queen", "x": 0.15, "y": 0.85, "color": "#FF69B4", "size": 14 },
-            { "id": "word_pizza", "label": "pizza", "x": 0.8, "y": 0.2, "color": "#FF6347", "size": 14 },
-            { "id": "word_burger", "label": "burger", "x": 0.82, "y": 0.18, "color": "#FFA500", "size": 14 },
-            { "id": "word_cat", "label": "cat", "x": 0.5, "y": 0.5, "color": "#9370DB", "size": 14 },
-            { "id": "word_dog", "label": "dog", "x": 0.52, "y": 0.48, "color": "#87CEEB", "size": 14 }
+            { "id": "word_king", "label": "king", "x": 0.14, "y": 0.88 },
+            { "id": "word_queen", "label": "queen", "x": 0.22, "y": 0.82 },
+            { "id": "word_man", "label": "man", "x": 0.14, "y": 0.56 },
+            { "id": "word_woman", "label": "woman", "x": 0.22, "y": 0.50 },
+            { "id": "word_pizza", "label": "pizza", "x": 0.82, "y": 0.22 },
+            { "id": "word_burger", "label": "burger", "x": 0.86, "y": 0.16 }
           ],
-          "title": "The Embedding Nightclub — Words Finding Their Vibe",
-          "xLabel": "Vibe Dimension 1",
-          "yLabel": "Vibe Dimension 2"
+          "title": "Learned 2D Semantic Projection Space (PCA / t-SNE)"
         },
-        "caption": "🎵 The doors open! Words walk into the nightclub and start finding their people. 'King' and 'queen' gravitate to the VIP lounge. 'Pizza' and 'burger' hit the food court. 'Cat' and 'dog' vibe near the pet-friendly zone."
+        "caption": "Step 1 (Dense Manifold Projection): Trained word embeddings cluster semantically related entities within R^d without orthogonality loss."
       },
       {
         "step": 2,
-        "line": 0,
+        "line": 2,
         "engine": "plot",
         "action": "highlight_cluster",
         "payload": {
           "clusters": [
-            { "name": "Royalty Corner 👑", "memberIds": ["word_king", "word_queen"], "color": "#FFD70044", "borderColor": "#FFD700" },
-            { "name": "Food Court 🍕", "memberIds": ["word_pizza", "word_burger"], "color": "#FF634744", "borderColor": "#FF6347" },
-            { "name": "Pet Zone 🐾", "memberIds": ["word_cat", "word_dog"], "color": "#9370DB44", "borderColor": "#9370DB" }
+            { "name": "Royalty Subspace", "memberIds": ["word_king", "word_queen"] },
+            { "name": "Culinary Subspace", "memberIds": ["word_pizza", "word_burger"] }
           ]
         },
-        "caption": "🔦 The bouncer (our embedding model) organizes the crowd. Similar words cluster together — royalty with royalty, food with food, pets with pets. That's the magic of embeddings: words that share context share coordinates."
-      },
-      {
-        "step": 3,
-        "line": 0,
-        "engine": "plot",
-        "action": "draw_vector",
-        "payload": {
-          "vectors": [
-            { "from": { "x": 0.5, "y": 0.1 }, "to": { "x": 0.1, "y": 0.9 }, "label": "king → meaning", "color": "#FFD700" },
-            { "from": { "x": 0.5, "y": 0.1 }, "to": { "x": 0.8, "y": 0.2 }, "label": "pizza → meaning", "color": "#FF6347" }
-          ],
-          "originLabel": "Origin (No Meaning)",
-          "note": "Each word gets an arrow (vector) pointing to its unique spot in meaning-space"
-        },
-        "caption": "📐 Each word's position is defined by a vector — an arrow from the origin to its spot on the dance floor. The direction and length encode meaning. This is the core idea: words become vectors, and vectors can be compared mathematically!"
+        "caption": "Step 2 (Semantic Clustering): Co-occurrence statistics partition the latent space into cohesive topical neighborhoods."
       }
     ]
   },
   {
     "step": 2,
-    "title": "One-Hot Encoding: The Awkward Name Tags 📛",
-    "explanation": "Before the nightclub learned how to vibe-check its guests, it used the worst possible system: one-hot encoding. Every word gets a name tag that's mostly zeros with a single '1' in a unique position. If your vocabulary has 10,000 words, every name tag is a vector of length 10,000 with exactly one '1'. It's like giving everyone at the club a jersey with a unique number — sure, you can tell them apart, but you learn absolutely nothing about who they are. 'King' is jersey #4,721 and 'queen' is #7,834 — no indication they're related! Plus, these vectors are absurdly long and sparse. It's like writing your phone number with 10,000 digits where only one isn't zero. Wasteful, uninformative, and frankly embarrassing. We need something better.",
+    "title": "Cosine Similarity Metric",
+    "explanation": "Embedding similarity is scale-invariant: cos(theta) = (u . v) / (||u||_2 ||v||_2) measures directional alignment in [-1, 1] rather than raw Euclidean magnitude, preventing document or word frequency from distorting semantic closeness.",
     "frames": [
       {
-        "step": 1,
-        "line": 0,
-        "engine": "plot",
-        "action": "plot_point",
-        "payload": {
-          "points": [
-            { "id": "oh_king", "label": "king [0,0,1,0,0]", "x": 0.0, "y": 0.0, "z": 1.0, "color": "#FFD700", "size": 12 },
-            { "id": "oh_queen", "label": "queen [0,0,0,1,0]", "x": 0.0, "y": 0.0, "z": 0.0, "color": "#FF69B4", "size": 12 },
-            { "id": "oh_cat", "label": "cat [1,0,0,0,0]", "x": 1.0, "y": 0.0, "z": 0.0, "color": "#9370DB", "size": 12 },
-            { "id": "oh_dog", "label": "dog [0,1,0,0,0]", "x": 0.0, "y": 1.0, "z": 0.0, "color": "#87CEEB", "size": 12 }
-          ],
-          "title": "One-Hot Encoding: Everyone's Equally Far Apart",
-          "xLabel": "Dim 1",
-          "yLabel": "Dim 2",
-          "note": "Each word sits on its own axis — no two words are neighbors"
-        },
-        "caption": "📛 One-hot encoding: every word gets a unique axis in a space with as many dimensions as vocabulary words. 'King' = [0,0,1,0,0], 'queen' = [0,0,0,1,0]. They're just as far apart as 'king' and 'cat'. No semantic info at all!"
-      },
-      {
-        "step": 2,
-        "line": 0,
+        "step": 3,
+        "line": 3,
         "engine": "plot",
         "action": "compute_similarity",
         "payload": {
-          "wordA": "king",
-          "vectorA": [0, 0, 1, 0, 0],
-          "wordB": "queen",
-          "vectorB": [0, 0, 0, 1, 0],
-          "metric": "cosine",
-          "result": 0.0,
-          "highlight": true,
-          "annotation": "Cosine similarity = 0. They're ORTHOGONAL — mathematically strangers!"
+          "tokenA": "king",
+          "tokenB": "queen",
+          "similarity": 0.9969,
+          "label": "cos(king, queen) = 0.9969"
         },
-        "caption": "😱 The cosine similarity between 'king' and 'queen' in one-hot land? A big fat ZERO. They're perpendicular — mathematically, they have nothing in common. 'King' and 'pizza' also get 0. Everyone's a stranger. This is the worst party ever."
+        "caption": "Step 3 (High Cosine Alignment): Dashed chord connects 'king' and 'queen' because normalized dot product equals +0.9969."
       },
       {
-        "step": 3,
-        "line": 0,
+        "step": 4,
+        "line": 4,
         "engine": "plot",
-        "action": "draw_vector",
+        "action": "compute_similarity",
         "payload": {
-          "vectors": [
-            { "from": { "x": 0, "y": 0 }, "to": { "x": 1, "y": 0 }, "label": "cat", "color": "#9370DB" },
-            { "from": { "x": 0, "y": 0 }, "to": { "x": 0, "y": 1 }, "label": "dog", "color": "#87CEEB" }
-          ],
-          "angle": 90,
-          "angleLabel": "90° — no overlap!",
-          "note": "One-hot vectors are always perpendicular, losing all semantic relationships"
+          "tokenA": "king",
+          "tokenB": "pizza",
+          "similarity": 0.3195,
+          "label": "cos(king, pizza) = 0.3195 (divergent)"
         },
-        "caption": "📐 Geometrically, one-hot vectors always form 90° angles. 'Cat' points east, 'dog' points north — they're orthogonal. The fix? Compress these sparse, lonely vectors into dense, meaningful ones. Time to upgrade the nightclub's system!"
+        "caption": "Step 4 (Low Cosine Alignment): Wide angular separation between 'king' and 'pizza' yields low cosine similarity (0.3195)."
       }
     ]
   },
   {
     "step": 3,
-    "title": "Word2Vec Skip-Gram: Learning Who Vibes With Whom 🎧",
-    "explanation": "Enter Word2Vec Skip-Gram — the nightclub's new social algorithm. The idea is brilliantly simple: 'Tell me who you hang out with, and I'll tell you who you are.' Skip-gram takes a word (the 'center' word) and tries to predict its neighbors (the 'context' words). If 'king' frequently appears near 'crown', 'throne', and 'royal', the model learns to give 'king' a vector that's useful for predicting those context words. During training, the model sees millions of sentences, constantly adjusting each word's vector so that words appearing in similar contexts end up with similar vectors. It's like the DJ watching who dances with whom all night and gradually rearranging the floor plan so friends are always nearby. The neural network is shallow — just one hidden layer — but the embeddings it produces are deep with meaning.",
+    "title": "Linear Offset Regularity (Word2Vec Analogies)",
+    "explanation": "Skip-Gram and CBOW objective optimization maximizes sum log P(w_context | w_center), encoding relational transformations as linear vector translations: v(king) - v(man) + v(woman) approx v(queen), where the parallel difference vector represents the gender inflection axis.",
     "frames": [
       {
-        "step": 1,
-        "line": 0,
-        "engine": "plot",
-        "action": "animate_training",
-        "payload": {
-          "type": "skip-gram",
-          "centerWord": "king",
-          "contextWords": ["crown", "throne", "royal", "rules"],
-          "windowSize": 2,
-          "sentence": "The king wears a crown and sits on the throne",
-          "highlightCenter": "#FFD700",
-          "highlightContext": "#90EE90",
-          "animation": "slide_window"
-        },
-        "caption": "🎧 Skip-gram in action! The center word 'king' tries to predict its neighbors: 'wears', 'crown', 'the'. The window slides across the sentence, and at each position, the center word learns to predict its context. Millions of sentences = deep understanding."
-      },
-      {
-        "step": 2,
-        "line": 0,
-        "engine": "plot",
-        "action": "animate_training",
-        "payload": {
-          "type": "neural_network",
-          "layers": [
-            { "name": "Input (one-hot)", "size": "V", "color": "#FF6347" },
-            { "name": "Hidden (embedding!)", "size": "d=300", "color": "#FFD700" },
-            { "name": "Output (softmax)", "size": "V", "color": "#90EE90" }
-          ],
-          "inputWord": "king",
-          "outputPredictions": [
-            { "word": "crown", "prob": 0.15 },
-            { "word": "throne", "prob": 0.12 },
-            { "word": "royal", "prob": 0.09 },
-            { "word": "pizza", "prob": 0.0001 }
-          ],
-          "embeddingExtract": "Hidden layer weights = word embedding!"
-        },
-        "caption": "🧠 The architecture: one-hot input → hidden layer (this IS the embedding!) → softmax output predicting context words. After training, we throw away the output layer and keep the hidden weights. Those weights ARE the word vectors!"
-      },
-      {
-        "step": 3,
-        "line": 0,
-        "engine": "plot",
-        "action": "plot_point",
-        "payload": {
-          "points": [
-            { "id": "sg_king", "label": "king", "x": 0.7, "y": 0.8, "color": "#FFD700", "size": 14 },
-            { "id": "sg_crown", "label": "crown", "x": 0.72, "y": 0.78, "color": "#DAA520", "size": 12 },
-            { "id": "sg_throne", "label": "throne", "x": 0.68, "y": 0.82, "color": "#B8860B", "size": 12 },
-            { "id": "sg_pizza", "label": "pizza", "x": 0.2, "y": 0.15, "color": "#FF6347", "size": 12 }
-          ],
-          "title": "After Skip-Gram Training: Context Friends Are Neighbors!",
-          "note": "Words that share context windows cluster together"
-        },
-        "caption": "🎉 After training, 'king', 'crown', and 'throne' are huddled together on the dance floor — they share the same vibe (context). 'Pizza' is way over by the bar. Skip-gram turned co-occurrence patterns into geometric proximity!"
-      }
-    ]
-  },
-  {
-    "step": 4,
-    "title": "Word2Vec CBOW: The Crowd Predicts the Star 🌟",
-    "explanation": "CBOW (Continuous Bag of Words) is Skip-gram's extroverted twin. Instead of one word predicting its neighbors, the NEIGHBORS predict the CENTER word. It's like the whole dance crew shouting 'Who's missing?!' and guessing the answer. Given context words like 'The ___ wears a crown', CBOW averages the context vectors and predicts the missing word ('king'). CBOW is faster to train because it processes all context words at once (like a group photo vs. individual selfies). It tends to work better for frequent words because averaging smooths out the noise. Skip-gram, meanwhile, shines with rare words because each occurrence creates a separate training example. Think of CBOW as the group chat and Skip-gram as individual DMs — different vibes, same nightclub.",
-    "frames": [
-      {
-        "step": 1,
-        "line": 0,
-        "engine": "plot",
-        "action": "animate_training",
-        "payload": {
-          "type": "cbow",
-          "contextWords": ["The", "wears", "a", "crown"],
-          "targetWord": "king",
-          "windowSize": 2,
-          "sentence": "The king wears a crown",
-          "highlightContext": "#90EE90",
-          "highlightTarget": "#FFD700",
-          "animation": "converge_to_center"
-        },
-        "caption": "🌟 CBOW flips the script! Context words 'The', 'wears', 'a', 'crown' team up to predict the missing star: 'king'. The crowd figures out who belongs in the spotlight. It's collaborative prediction!"
-      },
-      {
-        "step": 2,
-        "line": 0,
-        "engine": "plot",
-        "action": "animate_training",
-        "payload": {
-          "type": "neural_network",
-          "layers": [
-            { "name": "Input (context avg)", "size": "d=300", "color": "#90EE90" },
-            { "name": "Hidden", "size": "d=300", "color": "#FFD700" },
-            { "name": "Output (predict center)", "size": "V", "color": "#FF6347" }
-          ],
-          "operation": "Average context vectors → predict center word",
-          "comparison": {
-            "skipGram": "1 center → predict N context (many small updates)",
-            "cbow": "N context → predict 1 center (one big update)"
-          }
-        },
-        "caption": "🔄 CBOW architecture: average the context word vectors, feed through the network, predict the center word. Compared to Skip-gram, CBOW makes fewer but bigger updates. Faster training, smoother embeddings for common words."
-      },
-      {
-        "step": 3,
-        "line": 0,
-        "engine": "plot",
-        "action": "plot_point",
-        "payload": {
-          "points": [
-            { "id": "cbow_fast", "label": "CBOW: Fast & Smooth", "x": 0.3, "y": 0.7, "color": "#90EE90", "size": 16 },
-            { "id": "sg_precise", "label": "Skip-gram: Precise & Detailed", "x": 0.7, "y": 0.7, "color": "#FFD700", "size": 16 }
-          ],
-          "annotations": [
-            { "text": "Better for frequent words", "x": 0.3, "y": 0.55, "color": "#90EE90" },
-            { "text": "Better for rare words", "x": 0.7, "y": 0.55, "color": "#FFD700" },
-            { "text": "Faster training", "x": 0.3, "y": 0.45, "color": "#90EE90" },
-            { "text": "More training examples", "x": 0.7, "y": 0.45, "color": "#FFD700" }
-          ],
-          "title": "CBOW vs Skip-gram: Choose Your Dancer"
-        },
-        "caption": "🤔 The showdown! CBOW is the efficient group dancer — fast, smooth, great with popular moves. Skip-gram is the solo artist — slower but captures the nuance of rare, unique dance moves. Most real-world models use Skip-gram with negative sampling."
-      }
-    ]
-  },
-  {
-    "step": 5,
-    "title": "Vector Arithmetic: King − Man + Woman = Queen 👑",
-    "explanation": "Here's where the nightclub gets MAGICAL. Word embeddings don't just cluster similar words — they encode relationships as directions. The vector from 'man' to 'woman' represents the concept of gender. The vector from 'king' to 'queen' points in roughly the same direction! So if you compute king − man + woman, you land near... queen. It's like saying 'take the royalty vibe, subtract the male energy, add the female energy, and you get a queen.' This isn't a trick — it emerges naturally from training on text. Other analogies work too: Paris − France + Italy ≈ Rome, walked − walk + swim ≈ swam. The embedding space has learned abstract relationships and encoded them as geometric directions. The nightclub isn't just sorting guests — it's understanding the relationships between them!",
-    "frames": [
-      {
-        "step": 1,
-        "line": 0,
+        "step": 5,
+        "line": 5,
         "engine": "plot",
         "action": "draw_vector",
         "payload": {
           "vectors": [
-            { "from": { "x": 0.2, "y": 0.6 }, "to": { "x": 0.4, "y": 0.8 }, "label": "man → king", "color": "#4169E1", "dashed": false },
-            { "from": { "x": 0.6, "y": 0.5 }, "to": { "x": 0.8, "y": 0.7 }, "label": "woman → queen", "color": "#FF69B4", "dashed": false }
-          ],
-          "points": [
-            { "label": "man", "x": 0.2, "y": 0.6, "color": "#4169E1" },
-            { "label": "king", "x": 0.4, "y": 0.8, "color": "#FFD700" },
-            { "label": "woman", "x": 0.6, "y": 0.5, "color": "#FF69B4" },
-            { "label": "queen", "x": 0.8, "y": 0.7, "color": "#FF1493" }
-          ],
-          "note": "The 'royalty' direction is parallel for both genders!"
+            { "from": { "x": 0.14, "y": 0.56 }, "to": { "x": 0.22, "y": 0.50 }, "label": "v(woman)-v(man)" },
+            { "from": { "x": 0.14, "y": 0.88 }, "to": { "x": 0.22, "y": 0.82 }, "label": "v(queen)-v(king)" }
+          ]
         },
-        "caption": "👑 Notice the parallel vectors! The arrow from 'man' to 'king' (royalty direction) is nearly identical to the arrow from 'woman' to 'queen'. The embedding space encodes the concept of royalty as a consistent geometric direction."
+        "caption": "Step 5 (Parallelogram Vector Arithmetic): Identical displacement vectors confirm linear semantic substructure across man->woman and king->queen."
       },
       {
-        "step": 2,
-        "line": 0,
+        "step": 6,
+        "line": 6,
         "engine": "plot",
         "action": "draw_vector",
         "payload": {
           "vectors": [
-            { "from": { "x": 0.4, "y": 0.8 }, "to": { "x": 0.2, "y": 0.6 }, "label": "− man", "color": "#FF0000", "dashed": true },
-            { "from": { "x": 0.2, "y": 0.6 }, "to": { "x": 0.6, "y": 0.5 }, "label": "+ woman", "color": "#00FF00", "dashed": true },
-            { "from": { "x": 0.4, "y": 0.8 }, "to": { "x": 0.78, "y": 0.68 }, "label": "= queen!", "color": "#FFD700", "dashed": false }
-          ],
-          "equation": "king − man + woman ≈ queen",
-          "resultPoint": { "label": "≈ queen!", "x": 0.78, "y": 0.68, "color": "#FF1493", "size": 18 }
+            { "from": { "x": 0.14, "y": 0.56 }, "to": { "x": 0.14, "y": 0.88 }, "label": "Status Offset (+Royalty)" },
+            { "from": { "x": 0.22, "y": 0.50 }, "to": { "x": 0.22, "y": 0.82 }, "label": "Parallel Status Axis" }
+          ]
         },
-        "caption": "✨ The math: start at 'king', subtract 'man' (remove male-ness), add 'woman' (inject female-ness). You land right next to 'queen'! king − man + woman ≈ queen. Vector arithmetic captures analogy relationships!"
-      },
-      {
-        "step": 3,
-        "line": 0,
-        "engine": "plot",
-        "action": "draw_vector",
-        "payload": {
-          "vectors": [
-            { "from": { "x": 0.2, "y": 0.3 }, "to": { "x": 0.4, "y": 0.5 }, "label": "France → Paris", "color": "#0055A4" },
-            { "from": { "x": 0.6, "y": 0.25 }, "to": { "x": 0.8, "y": 0.45 }, "label": "Italy → Rome", "color": "#008C45" },
-            { "from": { "x": 0.2, "y": 0.7 }, "to": { "x": 0.35, "y": 0.85 }, "label": "walk → walked", "color": "#9370DB" },
-            { "from": { "x": 0.5, "y": 0.65 }, "to": { "x": 0.65, "y": 0.8 }, "label": "swim → swam", "color": "#20B2AA" }
-          ],
-          "title": "Analogies Everywhere: Parallel Directions = Shared Relationships"
-        },
-        "caption": "🌍 It works for capitals (Paris − France + Italy ≈ Rome), tenses (walked − walk + swim ≈ swam), and more! Each relationship is a direction in the space. The nightclub has an internal map of human knowledge!"
-      }
-    ]
-  },
-  {
-    "step": 6,
-    "title": "Cosine Similarity: Measuring Dance-Floor Chemistry 💃",
-    "explanation": "Now that every word has a vector, how do we measure if two words vibe? Enter cosine similarity — the nightclub's official chemistry meter. Instead of measuring the raw distance between two vectors (which gets weird in high dimensions), cosine similarity measures the angle between them. If two vectors point in the same direction, the angle is 0° and cos(0°) = 1 — perfect match! If they're perpendicular (90°), cos(90°) = 0 — no relationship. If they point in opposite directions (180°), cos(180°) = −1 — antonyms vibes. The formula is simple: dot product of the two vectors divided by the product of their magnitudes. It's normalized, so it doesn't care how 'loud' (large magnitude) a vector is — only about direction. Two whispers pointing the same way are just as similar as two shouts pointing the same way.",
-    "frames": [
-      {
-        "step": 1,
-        "line": 0,
-        "engine": "plot",
-        "action": "draw_vector",
-        "payload": {
-          "vectors": [
-            { "from": { "x": 0, "y": 0 }, "to": { "x": 0.8, "y": 0.6 }, "label": "king", "color": "#FFD700" },
-            { "from": { "x": 0, "y": 0 }, "to": { "x": 0.75, "y": 0.65 }, "label": "queen", "color": "#FF69B4" }
-          ],
-          "angle": 5,
-          "angleLabel": "θ ≈ 5° → cos(θ) ≈ 0.996",
-          "formula": "cos(θ) = (A · B) / (||A|| × ||B||)"
-        },
-        "caption": "💃 Cosine similarity between 'king' and 'queen': nearly 1.0! The angle between their vectors is tiny — they're practically dancing together. The formula: dot product divided by magnitudes. Direction matters, not length."
-      },
-      {
-        "step": 2,
-        "line": 0,
-        "engine": "plot",
-        "action": "compute_similarity",
-        "payload": {
-          "pairs": [
-            { "wordA": "king", "wordB": "queen", "similarity": 0.95, "verdict": "🔥 Soulmates" },
-            { "wordA": "king", "wordB": "throne", "similarity": 0.82, "verdict": "💪 Best friends" },
-            { "wordA": "king", "wordB": "cat", "similarity": 0.21, "verdict": "🤷 Acquaintances" },
-            { "wordA": "king", "wordB": "banana", "similarity": 0.04, "verdict": "👋 Total strangers" }
-          ],
-          "scale": {
-            "1.0": "Identical twins",
-            "0.8": "Best friends",
-            "0.5": "Casual acquaintances",
-            "0.0": "Never met",
-            "-1.0": "Arch nemeses"
-          }
-        },
-        "caption": "📊 The similarity leaderboard! 'King' and 'queen' are soulmates (0.95). 'King' and 'throne' are besties (0.82). 'King' and 'banana'? They've literally never spoken (0.04). Cosine similarity gives us a universal chemistry score."
-      },
-      {
-        "step": 3,
-        "line": 0,
-        "engine": "plot",
-        "action": "draw_vector",
-        "payload": {
-          "vectors": [
-            { "from": { "x": 0, "y": 0 }, "to": { "x": 0.5, "y": 0.5 }, "label": "happy", "color": "#FFD700" },
-            { "from": { "x": 0, "y": 0 }, "to": { "x": -0.45, "y": -0.55 }, "label": "sad", "color": "#4169E1" },
-            { "from": { "x": 0, "y": 0 }, "to": { "x": 0.7, "y": -0.1 }, "label": "table", "color": "#808080" }
-          ],
-          "angles": [
-            { "between": ["happy", "sad"], "degrees": 170, "cosine": -0.98 },
-            { "between": ["happy", "table"], "degrees": 85, "cosine": 0.09 }
-          ],
-          "note": "Opposite meanings ≈ opposite directions. Unrelated ≈ perpendicular."
-        },
-        "caption": "🎯 'Happy' and 'sad' point in nearly opposite directions (cosine ≈ −0.98) — antonyms! 'Happy' and 'table' are perpendicular (cosine ≈ 0.09) — no semantic relationship. The geometry captures meaning beautifully."
-      }
-    ]
-  },
-  {
-    "step": 7,
-    "title": "Dimensionality Reduction with t-SNE: The Bird's-Eye View 🗺️",
-    "explanation": "Our embeddings live in 300-dimensional space. Great for math, terrible for human eyes (we max out at 3D, and even that gives us headaches). Enter t-SNE (t-distributed Stochastic Neighbor Embedding) — the nightclub's overhead drone camera that takes a 300D party and projects it onto a 2D photo while preserving who's standing near whom. t-SNE works by computing probability distributions over pairs of points in high-D space (who's close to whom?) and then finding a 2D arrangement that matches those probabilities as closely as possible. It's non-linear and focuses on local structure — nearby points stay nearby, but global distances might get distorted. Think of it as a seating chart where your table neighbors are correct, but the overall room layout might be rearranged. Perfect for visualization, terrible for distance measurement. Use it to see clusters, not to compute similarities.",
-    "frames": [
-      {
-        "step": 1,
-        "line": 0,
-        "engine": "plot",
-        "action": "plot_point",
-        "payload": {
-          "points": [
-            { "id": "tsne_king", "label": "king", "x": -15, "y": 8, "color": "#FFD700", "size": 12 },
-            { "id": "tsne_queen", "label": "queen", "x": -13, "y": 9, "color": "#FF69B4", "size": 12 },
-            { "id": "tsne_prince", "label": "prince", "x": -14, "y": 7, "color": "#DAA520", "size": 12 },
-            { "id": "tsne_cat", "label": "cat", "x": 10, "y": -5, "color": "#9370DB", "size": 12 },
-            { "id": "tsne_dog", "label": "dog", "x": 12, "y": -4, "color": "#87CEEB", "size": 12 },
-            { "id": "tsne_fish", "label": "fish", "x": 11, "y": -6, "color": "#20B2AA", "size": 12 },
-            { "id": "tsne_paris", "label": "Paris", "x": 2, "y": 15, "color": "#0055A4", "size": 12 },
-            { "id": "tsne_london", "label": "London", "x": 4, "y": 14, "color": "#C8102E", "size": 12 },
-            { "id": "tsne_tokyo", "label": "Tokyo", "x": 3, "y": 16, "color": "#BC002D", "size": 12 }
-          ],
-          "title": "t-SNE: 300D → 2D Projection (Clusters Preserved!)",
-          "note": "Local neighborhoods are preserved, global distances are approximate"
-        },
-        "caption": "🗺️ t-SNE squashes 300 dimensions into 2, and look — the clusters survived! Royalty clumps together, animals form a pack, cities huddle up. The drone camera captured the vibe layout perfectly."
-      },
-      {
-        "step": 2,
-        "line": 0,
-        "engine": "plot",
-        "action": "highlight_cluster",
-        "payload": {
-          "clusters": [
-            { "name": "👑 Royalty", "memberIds": ["tsne_king", "tsne_queen", "tsne_prince"], "color": "#FFD70033", "borderColor": "#FFD700" },
-            { "name": "🐾 Animals", "memberIds": ["tsne_cat", "tsne_dog", "tsne_fish"], "color": "#9370DB33", "borderColor": "#9370DB" },
-            { "name": "🌍 Cities", "memberIds": ["tsne_paris", "tsne_london", "tsne_tokyo"], "color": "#0055A433", "borderColor": "#0055A4" }
-          ],
-          "perplexity": 30,
-          "iterations": 1000,
-          "note": "Perplexity controls cluster tightness (try 5-50)"
-        },
-        "caption": "🔍 Semantic clusters emerge naturally! The perplexity parameter (usually 5-50) controls how tight the clusters are. Lower = tighter local clusters. Higher = considers more global structure. It's like adjusting the zoom on our drone camera."
-      },
-      {
-        "step": 3,
-        "line": 0,
-        "engine": "plot",
-        "action": "animate_training",
-        "payload": {
-          "type": "tsne_optimization",
-          "stages": [
-            { "iteration": 0, "state": "Random scatter — total chaos on the dance floor", "layout": "random" },
-            { "iteration": 250, "state": "Clusters forming — friends finding each other", "layout": "partial_clusters" },
-            { "iteration": 500, "state": "Clear groups — the vibe zones are established", "layout": "clear_clusters" },
-            { "iteration": 1000, "state": "Final layout — the perfect dance floor arrangement", "layout": "final" }
-          ],
-          "warning": "⚠️ t-SNE is non-deterministic! Different runs → different layouts (but same clusters)"
-        },
-        "caption": "⏱️ Watch t-SNE optimize over 1000 iterations! It starts as random chaos, then gradually words find their friends. ⚠️ Important: t-SNE is stochastic — run it twice, get two different layouts. Same clusters though! And NEVER measure distances on a t-SNE plot."
-      }
-    ]
-  },
-  {
-    "step": 8,
-    "title": "Pre-trained Embeddings: Standing on the Shoulders of Giants 🏔️",
-    "explanation": "Training word embeddings from scratch requires massive amounts of text data and compute. The good news? Other people already threw the party! Pre-trained embeddings like Word2Vec (Google, 3M words, trained on Google News), GloVe (Stanford, trained on 6B tokens from Wikipedia + Gigaword), and FastText (Facebook, handles subwords so it can embed words it's never seen!) are freely available. It's like showing up to the nightclub and the bouncer already has a VIP list with everyone's vibe profile pre-computed. GloVe (Global Vectors) works differently from Word2Vec — instead of sliding windows, it builds a giant co-occurrence matrix and factorizes it. FastText breaks words into character n-grams, so even a made-up word like 'embeddingtastic' gets a reasonable vector from its parts. In practice, you pick a pre-trained model, load it, and start computing similarities or feeding vectors into your neural network. The nightclub is open 24/7, and the guest list is already curated!",
-    "frames": [
-      {
-        "step": 1,
-        "line": 0,
-        "engine": "plot",
-        "action": "plot_point",
-        "payload": {
-          "points": [
-            { "id": "pt_w2v", "label": "Word2Vec (Google)", "x": 0.2, "y": 0.7, "color": "#4285F4", "size": 18 },
-            { "id": "pt_glove", "label": "GloVe (Stanford)", "x": 0.5, "y": 0.8, "color": "#8C1515", "size": 18 },
-            { "id": "pt_ft", "label": "FastText (Meta)", "x": 0.8, "y": 0.7, "color": "#1877F2", "size": 18 }
-          ],
-          "annotations": [
-            { "text": "3M words, 300d, Google News", "x": 0.2, "y": 0.58, "color": "#4285F4" },
-            { "text": "400K words, 50-300d, Wikipedia", "x": 0.5, "y": 0.68, "color": "#8C1515" },
-            { "text": "1M words, 300d, subword-aware", "x": 0.8, "y": 0.58, "color": "#1877F2" }
-          ],
-          "title": "The Big Three: Pre-trained Embedding Models"
-        },
-        "caption": "🏔️ The holy trinity of pre-trained embeddings! Word2Vec from Google (news-trained), GloVe from Stanford (Wikipedia-trained), and FastText from Meta (handles unknown words via subwords). Each is free to download and use!"
-      },
-      {
-        "step": 2,
-        "line": 0,
-        "engine": "plot",
-        "action": "animate_training",
-        "payload": {
-          "type": "fasttext_subword",
-          "word": "embeddingtastic",
-          "subwords": ["<em", "emb", "mbe", "bed", "edd", "ddi", "din", "ing", "ngt", "gta", "tas", "ast", "sti", "tic", "ic>"],
-          "knownSubwords": ["emb", "bed", "din", "ing", "tas", "tic"],
-          "operation": "Average known subword vectors → approximate embedding",
-          "result": "Even unknown words get meaningful vectors!"
-        },
-        "caption": "🧩 FastText's superpower: it breaks words into character n-grams. Never seen 'embeddingtastic'? No problem! It knows 'emb', 'bed', 'ing', 'tic' — average those subword vectors and boom, a reasonable embedding for a made-up word!"
-      },
-      {
-        "step": 3,
-        "line": 0,
-        "engine": "plot",
-        "action": "compute_similarity",
-        "payload": {
-          "comparisons": [
-            {
-              "model": "Word2Vec",
-              "method": "Predict context (neural)",
-              "strength": "Great analogies",
-              "weakness": "Fixed vocabulary"
-            },
-            {
-              "model": "GloVe",
-              "method": "Co-occurrence matrix factorization",
-              "strength": "Global statistics",
-              "weakness": "Fixed vocabulary"
-            },
-            {
-              "model": "FastText",
-              "method": "Subword neural model",
-              "strength": "Handles OOV words",
-              "weakness": "Larger model size"
-            }
-          ],
-          "modernNote": "Today's contextual models (BERT, GPT) generate dynamic embeddings per sentence — but that's the next episode!",
-          "takeaway": "Pre-trained embeddings: download, load, use. No training required."
-        },
-        "caption": "🎓 The cheat sheet! Word2Vec = neural context prediction. GloVe = matrix factorization. FastText = subword magic. All produce static embeddings (same vector regardless of context). Next evolution? Contextual embeddings (BERT, GPT) — but that's the VIP after-party!"
+        "caption": "Step 6 (Nearest Neighbor Verification): Evaluating cos(v(king)-v(man)+v(woman), w) selects 'queen' as argmax over the vocabulary."
       }
     ]
   }

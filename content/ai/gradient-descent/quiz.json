@@ -1,11 +1,3 @@
-/**
- * quiz.json — Gradient Descent MCQs
- * Comedy Concept: "Blindfolded Mountain Hiker"
- *
- * 8 multiple-choice questions covering gradients, learning rates,
- * convergence, local minima, and optimization strategies.
- * Every wrong answer is a learning moment — and usually a funny one.
- */
 [
   {
     "question": "Our blindfolded hiker feels the slope and walks downhill. In math terms, the gradient ∇f(x) points in the direction of ________.",

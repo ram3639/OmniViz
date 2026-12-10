@@ -1,29 +1,32 @@
 /**
  * src/components/layout/AppShell.tsx
  * ──────────────────────────────────
- * Root layout wrapper for authenticated pages. Renders the collapsible
- * Sidebar (subject/module navigation), Header (user info, settings, logout),
- * and an optional BottomNav (view tab switcher on module pages).
- * Children render in the main content area with scrollable overflow.
+ * Main authenticated layout shell:
+ *   - Subtle ReactiveBg across the workspace so screens never feel empty
+ *   - Translucent frosted Header overlays cleanly over scrollable content
+ *   - Hover Sidebar on left; centered main stage
  */
 
 import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import Header from './Header';
 import Sidebar from './Sidebar';
+import ReactiveBg from '../common/ReactiveBg';
 
 interface AppShellProps {
   children: React.ReactNode;
-  /** Currently selected subject for header tab highlighting */
   activeSubject?: 'DSA' | 'NLP' | 'AI';
-  /** Callback when a subject tab is clicked in the header */
   onSubjectChange?: (subject: 'DSA' | 'NLP' | 'AI') => void;
 }
 
 export default function AppShell({ children, activeSubject, onSubjectChange }: AppShellProps) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const { pathname } = useLocation();
+  const hideBg = pathname.startsWith('/playground') || pathname.startsWith('/studio');
 
   return (
     <div className="app-shell">
+      {!hideBg && <ReactiveBg subtle />}
       <Header activeSubject={activeSubject} onSubjectChange={onSubjectChange} />
       <div className="app-body">
         <Sidebar
@@ -37,17 +40,22 @@ export default function AppShell({ children, activeSubject, onSubjectChange }: A
 
       <style>{`
         .app-shell {
+          position: relative;
           display: flex;
           flex-direction: column;
           height: 100vh;
           overflow: hidden;
+          background: transparent;
         }
         .app-body {
+          position: relative;
+          z-index: 2;
           display: flex;
           flex: 1;
           overflow: hidden;
         }
         .app-content {
+          position: relative;
           flex: 1;
           overflow-y: auto;
           overflow-x: hidden;

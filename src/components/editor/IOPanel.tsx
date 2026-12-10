@@ -9,6 +9,7 @@
  */
 
 import { useState } from 'react';
+import { Check, CheckCircle2, Clock, Download, FlaskConical, Play, Square, Timer, Upload, XCircle } from 'lucide-react';
 
 export interface TestCase {
   id: string;
@@ -64,17 +65,25 @@ export default function IOPanel({
             className={`io-tab ${activeTab === tab ? 'active' : ''}`}
             onClick={() => setActiveTab(tab)}
           >
-            {tab === 'input' && '📥 Input'}
-            {tab === 'output' && '📤 Output'}
-            {tab === 'tests' && `🧪 Tests${testCases.length > 0 ? ` (${testCases.length})` : ''}`}
+            {tab === 'input' && <span className="inline-flex items-center gap-1"><Download size={13} /> Input</span>}
+            {tab === 'output' && <span className="inline-flex items-center gap-1"><Upload size={13} /> Output</span>}
+            {tab === 'tests' && (
+              <span className="inline-flex items-center gap-1">
+                <FlaskConical size={13} /> Tests{testCases.length > 0 ? ` (${testCases.length})` : ''}
+              </span>
+            )}
           </button>
         ))}
 
         {/* Status indicator */}
-        {isRunning && <span className="io-status running">⏳ Running...</span>}
+        {isRunning && (
+          <span className="io-status running inline-flex items-center gap-1">
+            <Clock size={12} /> Running...
+          </span>
+        )}
         {durationMs !== undefined && !isRunning && (
-          <span className={`io-status ${timedOut ? 'timeout' : 'done'}`}>
-            {timedOut ? '⏰ Timeout!' : `✓ ${durationMs}ms`}
+          <span className={`io-status ${timedOut ? 'timeout' : 'done'} inline-flex items-center gap-1`}>
+            {timedOut ? <><Timer size={12} /> Timeout!</> : <><Check size={12} /> {durationMs}ms</>}
           </span>
         )}
       </div>
@@ -109,11 +118,11 @@ export default function IOPanel({
               <>
                 {onRunTests && (
                   <button
-                    className="io-run-tests-btn"
+                    className="io-run-tests-btn inline-flex items-center gap-1.5"
                     onClick={onRunTests}
                     disabled={isRunning}
                   >
-                    ▶ Run All Tests
+                    <Play size={12} /> Run All Tests
                   </button>
                 )}
                 {testCases.map((tc) => (
@@ -122,8 +131,14 @@ export default function IOPanel({
                     className={`io-test-case ${tc.passed === true ? 'pass' : tc.passed === false ? 'fail' : ''}`}
                   >
                     <div className="tc-header">
-                      <span className="tc-badge">
-                        {tc.passed === true ? '✅' : tc.passed === false ? '❌' : '⬜'}
+                      <span className="tc-badge inline-flex items-center">
+                        {tc.passed === true ? (
+                          <CheckCircle2 size={14} style={{ color: 'var(--accent-success)' }} />
+                        ) : tc.passed === false ? (
+                          <XCircle size={14} style={{ color: 'var(--accent-error)' }} />
+                        ) : (
+                          <Square size={14} style={{ color: 'var(--text-tertiary)' }} />
+                        )}
                       </span>
                       <span className="tc-label">Test {tc.id}</span>
                     </div>
@@ -182,7 +197,7 @@ export default function IOPanel({
         }
         .io-tab:hover { color: var(--text-primary); }
         .io-tab.active {
-          color: var(--accent-primary);
+          color: var(--text-primary);
           border-bottom-color: var(--accent-primary);
           font-weight: 600;
         }
@@ -194,7 +209,7 @@ export default function IOPanel({
         }
         .io-status.running { color: var(--accent-warning); }
         .io-status.done { color: var(--accent-success); }
-        .io-status.timeout { color: var(--accent-error); }
+        .io-status.timeout { color: var(--text-primary); border: 1px solid var(--accent-primary); }
         .io-content {
           flex: 1;
           overflow: auto;
@@ -226,7 +241,9 @@ export default function IOPanel({
           margin: 0;
         }
         .io-stderr {
-          color: var(--accent-error);
+          color: var(--text-primary);
+          border-left: 3px solid var(--accent-primary);
+          padding-left: 8px;
           font-family: var(--font-mono);
           font-size: 0.82rem;
           white-space: pre-wrap;
@@ -247,7 +264,7 @@ export default function IOPanel({
           padding: 8px;
           margin-bottom: 10px;
           background: var(--accent-primary);
-          color: var(--text-inverse);
+          color: #ffffff;
           border: none;
           border-radius: var(--radius-sm);
           font-size: 0.82rem;
@@ -288,7 +305,7 @@ export default function IOPanel({
           font-size: 0.78rem;
           color: var(--text-primary);
         }
-        .tc-wrong { color: var(--accent-error); }
+        .tc-wrong { color: var(--text-primary); text-decoration: underline; text-decoration-color: var(--accent-primary); }
       `}</style>
     </div>
   );

@@ -1,36 +1,43 @@
 /**
  * src/App.tsx
  * ───────────
- * Root application component for OmniViz.
- * Sets up React Router v6 with public and protected routes:
- *   /login          → LoginPage (public)
- *   /register       → RegisterPage (public, student + faculty tabs)
- *   /                → DashboardPage (protected, requires auth)
- *   /module/:id      → ModulePage placeholder (protected)
- *   /studio          → CustomAlgoStudio placeholder (protected)
- *   /quiz            → QuizGenerator placeholder (protected)
- *   /admin           → AdminPanel placeholder (protected, admin-only)
- *
- * Wraps protected routes with AuthGuard that redirects to /login.
- * Authenticated pages are wrapped in AppShell (sidebar + header layout).
+ * Root application router:
+ *   /             -> LandingPage (if logged out) or redirects to /dashboard
+ *   /login        -> LoginPage (Student/Employee ID auth)
+ *   /register     -> RegisterPage (Student & Employee with 24h key)
+ *   /dashboard    -> DashboardPage (protected)
+ *   /subject/ai   -> SubjectPage (AI Mastery Path)
+ *   /subject/nlp  -> SubjectPage (NLP Mastery Path)
+ *   /subject/dsa  -> SubjectPage (DSA Mastery Path)
+ *   /module/:id   -> ModulePage (Animate, Practice IDE, Mastery Check)
+ *   /studio       -> CustomAlgoStudio
+ *   /quiz         -> QuizGenerator
+ *   /admin        -> AdminPanel (admin only)
  */
 
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom';
+import LandingPage from './components/landing/LandingPage';
 import LoginPage from './components/auth/LoginPage';
 import RegisterPage from './components/auth/RegisterPage';
 import AuthGuard from './components/auth/AuthGuard';
 import AppShell from './components/layout/AppShell';
 import DashboardPage from './components/dashboard/DashboardPage';
 import { ModulePage as ModulePageInner } from './components/learn';
+import SubjectPage from './components/learn/SubjectPage';
 import CustomAlgoStudio from './components/studio/CustomAlgoStudio';
+import DSAPlayground from './components/studio/DSAPlayground';
 import QuizGenerator from './components/quiz/QuizGenerator';
+import ModelHub from './components/admin/ModelHub';
 import AdminPanel from './components/admin/AdminPanel';
+import { useAuthStore } from './stores/authStore';
+import type { SubjectKey } from './lib/moduleRegistry';
 import './styles/globals.css';
 
-/**
- * ModulePageRoute — extracts the :id param and renders the real ModulePage
- * wrapped in AppShell layout.
- */
+function HomeRoute() {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated());
+  return isAuthenticated ? <Navigate to="/dashboard" replace /> : <LandingPage />;
+}
+
 function ModulePageRoute() {
   const { id } = useParams<{ id: string }>();
   return (
@@ -40,46 +47,10 @@ function ModulePageRoute() {
   );
 }
 
-/**
- * CustomAlgoStudioPage — Custom Algorithm Studio with split-pane editor + viz.
- */
-function CustomAlgoStudioPage() {
+function SubjectPageRoute({ subject }: { subject: SubjectKey }) {
   return (
-    <AppShell>
-      <CustomAlgoStudio />
-    </AppShell>
-  );
-}
-
-/**
- * QuizGeneratorPage — AI-powered quiz generator with topic selection.
- */
-function QuizGeneratorPage() {
-  return (
-    <AppShell>
-      <QuizGenerator />
-    </AppShell>
-  );
-}
-
-/**
- * AdminPanelPage — Full admin panel with user management, config, model hub.
- */
-function AdminPanelPage() {
-  return (
-    <AppShell>
-      <AdminPanel />
-    </AppShell>
-  );
-}
-
-/**
- * WrappedDashboard — Dashboard wrapped in AppShell layout.
- */
-function WrappedDashboard() {
-  return (
-    <AppShell>
-      <DashboardPage />
+    <AppShell activeSubject={subject}>
+      <SubjectPage subject={subject} />
     </AppShell>
   );
 }
@@ -88,16 +59,42 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* Public routes */}
+        <Route path="/" element={<HomeRoute />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
 
-        {/* Protected routes */}
         <Route
-          path="/"
+          path="/dashboard"
           element={
             <AuthGuard>
-              <WrappedDashboard />
+              <AppShell>
+                <DashboardPage />
+              </AppShell>
+            </AuthGuard>
+          }
+        />
+
+        <Route
+          path="/subject/ai"
+          element={
+            <AuthGuard>
+              <SubjectPageRoute subject="AI" />
+            </AuthGuard>
+          }
+        />
+        <Route
+          path="/subject/nlp"
+          element={
+            <AuthGuard>
+              <SubjectPageRoute subject="NLP" />
+            </AuthGuard>
+          }
+        />
+        <Route
+          path="/subject/dsa"
+          element={
+            <AuthGuard>
+              <SubjectPageRoute subject="DSA" />
             </AuthGuard>
           }
         />
@@ -112,10 +109,36 @@ function App() {
         />
 
         <Route
+          path="/playground"
+          element={
+            <AuthGuard>
+              <AppShell>
+                <DSAPlayground />
+              </AppShell>
+            </AuthGuard>
+          }
+        />
+
+        <Route
           path="/studio"
           element={
             <AuthGuard>
-              <CustomAlgoStudioPage />
+              <AppShell>
+                <CustomAlgoStudio />
+              </AppShell>
+            </AuthGuard>
+          }
+        />
+
+        <Route
+          path="/models"
+          element={
+            <AuthGuard>
+              <AppShell>
+                <div style={{ padding: '24px' }}>
+                  <ModelHub />
+                </div>
+              </AppShell>
             </AuthGuard>
           }
         />
@@ -124,7 +147,9 @@ function App() {
           path="/quiz"
           element={
             <AuthGuard>
-              <QuizGeneratorPage />
+              <AppShell>
+                <QuizGenerator />
+              </AppShell>
             </AuthGuard>
           }
         />
@@ -133,12 +158,13 @@ function App() {
           path="/admin"
           element={
             <AuthGuard requiredRole="admin">
-              <AdminPanelPage />
+              <AppShell>
+                <AdminPanel />
+              </AppShell>
             </AuthGuard>
           }
         />
 
-        {/* Fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

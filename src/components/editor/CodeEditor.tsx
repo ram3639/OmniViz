@@ -21,6 +21,7 @@ import { python } from '@codemirror/lang-python';
 import { cpp } from '@codemirror/lang-cpp';
 import { java } from '@codemirror/lang-java';
 import { oneDark } from '@codemirror/theme-one-dark';
+import { useSettingsStore } from '../../stores/settingsStore';
 
 /** Get the CodeMirror language extension for a given language ID */
 function getLanguageExtension(lang: string) {
@@ -56,6 +57,9 @@ export default function CodeEditor({
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const theme = useSettingsStore((s) => s.theme);
 
   // Keep callback ref fresh
   useEffect(() => { onChangeRef.current = onChange; }, [onChange]);
@@ -78,11 +82,13 @@ export default function CodeEditor({
       indentOnInput(),
       keymap.of([...defaultKeymap, ...historyKeymap]),
       getLanguageExtension(language),
-      oneDark,
+      ...(theme === 'dark' ? [oneDark] : []),
       EditorView.theme({
         '&': {
           fontSize: '14px',
           minHeight: `${minHeight}px`,
+          backgroundColor: 'var(--bg-primary)',
+          color: 'var(--text-primary)',
         },
         '.cm-scroller': {
           fontFamily: `'JetBrains Mono', 'Cascadia Code', 'Fira Code', monospace`,
@@ -104,7 +110,7 @@ export default function CodeEditor({
     }
 
     const state = EditorState.create({
-      doc: value,
+      doc: valueRef.current,
       extensions,
     });
 
@@ -112,7 +118,7 @@ export default function CodeEditor({
       state,
       parent: containerRef.current,
     });
-  }, [language, readOnly, minHeight]); // Don't include `value` — only recreate on lang/mode change
+  }, [language, readOnly, minHeight, theme]); // Recreate on lang/mode/theme change
 
   // Create editor on mount & language change
   useEffect(() => {

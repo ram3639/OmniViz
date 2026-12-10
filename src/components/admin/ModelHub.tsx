@@ -1,26 +1,49 @@
 /**
  * src/components/admin/ModelHub.tsx
  * ────────────────────────────────
- * Model management panel for OmniViz admins.
- * Shows system info (CPU, RAM), model status (Not Downloaded/Ready/Active),
- * Start/Stop controls, and a Cloud API fallback toggle with API key input.
- * Integrates with the AI sidecar via useAI hook.
+ * Centered Offline System AI Model Manager:
+ *   - Displays Required Model checklist & indicates when an existing local model suffices
+ *   - Supports running multiple concurrent models on distinct TCP ports (Start Additional / Stop individual / Stop All)
+ *   - Supports downloading GGUF models with live progress + Cancel Download
+ *   - Supports deleting any installed model (both OmniViz GGUF downloads and Ollama models)
  */
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import {
+  CheckCircle2,
   Cpu,
+  Download,
   HardDrive,
   Play,
-  Square,
   RefreshCw,
-  Cloud,
-  AlertCircle,
-  CheckCircle2,
+  Square,
+  Trash2,
+  XCircle,
 } from 'lucide-react';
+import { listen } from '@tauri-apps/api/event';
 import { useAI } from '../../hooks/useAI';
+import { aiApi } from '../../lib/tauriApi';
 
-type ModelState = 'not_downloaded' | 'ready' | 'active' | 'starting';
+interface RecommendedModel {
+  id: string;
+  name: string;
+  filename: string;
+  size_label: string;
+  required?: boolean;
+  required_role?: string;
+  compat_badge?: string;
+  description: string;
+  download_url: string;
+}
+
+interface InstalledModel {
+  filename: string;
+  display_name?: string;
+  size_bytes: number;
+  path: string;
+  source?: string;
+  managed?: boolean;
+}
 
 export default function ModelHub() {
   const {
@@ -28,436 +51,556 @@ export default function ModelHub() {
     isLoading,
     error,
     clearError,
-    startModel,
     stopModel,
     checkStatus,
   } = useAI();
 
-  const [cloudEnabled, setCloudEnabled] = useState(false);
-  const [apiKey, setApiKey] = useState('');
+  const [catalog, setCatalog] = useState<RecommendedModel[]>([]);
+  const [installed, setInstalled] = useState<InstalledModel[]>([]);
+  const [selectedFile, setSelectedFile] = useState<string>('');
+  const [installingFile, setInstallingFile] = useState<string | null>(null);
+  const [downloadPct, setDownloadPct] = useState<number>(0);
+  const [localError, setLocalError] = useState<string | null>(null);
 
-  const getModelState = useCallback((): ModelState => {
-    if (!modelStatus) return 'not_downloaded';
-    if (isLoading) return 'starting';
-    if (modelStatus.model_loaded) return 'active';
-    if (modelStatus.model_name !== 'None') return 'ready';
-    return 'not_downloaded';
-  }, [modelStatus, isLoading]);
+  const refreshModels = useCallback(async () => {
+    try {
+      const [rec, inst] = await Promise.all([
+        aiApi.getRecommendedModels() as Promise<RecommendedModel[]>,
+        aiApi.listInstalledModels() as Promise<InstalledModel[]>,
+      ]);
+      setCatalog(rec);
+      setInstalled(inst);
+      if (inst.length > 0 && !inst.some((m) => m.filename === selectedFile)) {
+        setSelectedFile(inst[0].filename);
+      } else if (inst.length === 0) {
+        setSelectedFile('');
+      }
+    } catch {
+      // Ignore outside Tauri runtime
+    }
+  }, [selectedFile]);
 
-  const modelState = getModelState();
+  useEffect(() => {
+    refreshModels();
+    checkStatus();
+    let unlisten: (() => void) | undefined;
+    listen<{ filename: string; percent: number }>('model-download-progress', (ev) => {
+      setInstallingFile(ev.payload.filename);
+      setDownloadPct(ev.payload.percent);
+    })
+      .then((fn) => {
+        unlisten = fn;
+      })
+      .catch(() => {});
+    return () => {
+      unlisten?.();
+    };
+  }, [refreshModels, checkStatus]);
 
-  const statusConfig: Record<
-    ModelState,
-    { label: string; color: string; icon: React.ReactNode }
-  > = {
-    not_downloaded: {
-      label: 'No Model Found',
-      color: 'var(--text-tertiary)',
-      icon: <AlertCircle size={18} />,
-    },
-    ready: {
-      label: 'Ready to Start',
-      color: 'var(--accent-warning)',
-      icon: <HardDrive size={18} />,
-    },
-    active: {
-      label: 'Running',
-      color: 'var(--accent-success)',
-      icon: <CheckCircle2 size={18} />,
-    },
-    starting: {
-      label: 'Starting...',
-      color: 'var(--accent-primary)',
-      icon: <RefreshCw size={18} />,
-    },
+  const handleInstall = async (model: RecommendedModel) => {
+    setLocalError(null);
+    setInstallingFile(model.filename);
+    setDownloadPct(0);
+    try {
+      await aiApi.installModelFromCatalog(model.filename, model.download_url);
+      await refreshModels();
+      setSelectedFile(model.filename);
+    } catch (err) {
+      setLocalError(String(err));
+    } finally {
+      setInstallingFile(null);
+    }
   };
 
-  const current = statusConfig[modelState];
+  const handleCancelDownload = async () => {
+    try {
+      await aiApi.cancelModelDownload();
+    } catch {
+      // Ignore
+    }
+  };
+
+  const handleDelete = async (filename: string) => {
+    if (!confirm(`Delete model "${filename}" from this device?`)) return;
+    setLocalError(null);
+    try {
+      await aiApi.deleteInstalledModel(filename);
+      await checkStatus();
+      await refreshModels();
+    } catch (err) {
+      setLocalError(String(err));
+    }
+  };
+
+  const handleStartSelected = async (fname?: string) => {
+    setLocalError(null);
+    try {
+      await aiApi.start(fname || selectedFile || undefined);
+      await checkStatus();
+    } catch (err) {
+      setLocalError(String(err));
+    }
+  };
+
+  const formatBytes = (b: number) => `${(b / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  const isRunning = Boolean(modelStatus?.model_loaded);
+  const activeModels = modelStatus?.active_models ?? [];
+  const modelsDir = (modelStatus as { models_dir?: string } | null)?.models_dir;
+
+  const tutorCandidate =
+    installed.find((m) => !m.filename.toLowerCase().includes('coder') && m.size_bytes >= 200 * 1024 * 1024) ??
+    installed.find((m) => m.size_bytes >= 900 * 1024 * 1024);
+  const coderCandidate =
+    installed.find((m) => m.filename.toLowerCase().includes('coder')) ??
+    installed.find((m) => m.size_bytes >= 900 * 1024 * 1024);
 
   return (
-    <div style={{ padding: '24px', maxWidth: '600px' }}>
-      <h2
+    <div style={{ maxWidth: '860px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '16px', padding: '16px 20px' }}>
+      <div>
+        <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <Cpu size={20} /> Offline AI Models
+        </h2>
+        <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
+          Once downloaded, every model runs 100% offline with zero internet required. Multiple models bind to separate ports automatically.
+        </div>
+        {modelsDir && (
+          <div style={{ fontSize: '0.72rem', color: 'var(--text-tertiary)', fontFamily: 'var(--font-mono)', marginTop: '3px' }}>
+            Folder: {modelsDir} (plus auto-detected Downloads &amp; Ollama models)
+          </div>
+        )}
+      </div>
+
+      {/* Required Models Checklist with Local Model Sufficiency */}
+      <div
         style={{
-          fontSize: '1.2rem',
-          fontWeight: 700,
-          color: 'var(--text-primary)',
-          marginBottom: '20px',
-          display: 'flex',
-          alignItems: 'center',
+          background: 'var(--bg-secondary)',
+          border: '1px solid var(--border-primary)',
+          borderLeft: '4px solid var(--accent-primary)',
+          borderRadius: 'var(--radius-md)',
+          padding: '12px 16px',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
           gap: '10px',
         }}
       >
-        <Cpu size={22} /> Model Hub
-      </h2>
+        <div style={{ fontSize: '0.8rem', color: 'var(--text-primary)' }}>
+          <strong>Required #1 — Tutor &amp; Quiz:</strong>{' '}
+          <span style={{ color: tutorCandidate ? 'var(--accent-success)' : 'var(--text-secondary)', fontWeight: 700 }}>
+            {tutorCandidate
+              ? `Local model sufficient for this (${tutorCandidate.display_name || tutorCandidate.filename})`
+              : 'Install Qwen 2.5 1.5B (below)'}
+          </span>
+        </div>
+        <div style={{ fontSize: '0.8rem', color: 'var(--text-primary)' }}>
+          <strong>Required #2 — Code Lab Verification:</strong>{' '}
+          <span style={{ color: coderCandidate ? 'var(--accent-success)' : 'var(--text-secondary)', fontWeight: 700 }}>
+            {coderCandidate
+              ? `Local model sufficient for this (${coderCandidate.display_name || coderCandidate.filename})`
+              : 'Install Qwen 2.5 Coder 1.5B (below)'}
+          </span>
+        </div>
+      </div>
 
-      {/* Status Card */}
+      {/* Active Download Banner */}
+      {installingFile && (
+        <div
+          style={{
+            background: 'var(--bg-secondary)',
+            border: '1px solid var(--accent-primary)',
+            borderRadius: 'var(--radius-md)',
+            padding: '14px 16px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+            <span style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+              Downloading {installingFile} ({downloadPct}%)
+            </span>
+            <button
+              type="button"
+              onClick={handleCancelDownload}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '5px 12px',
+                borderRadius: 'var(--radius-sm)',
+                background: 'var(--bg-tertiary)',
+                border: '1px solid var(--accent-primary)',
+                color: 'var(--text-primary)',
+                fontSize: '0.78rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <XCircle size={13} /> Stop Download
+            </button>
+          </div>
+          <div style={{ height: '7px', background: 'var(--bg-tertiary)', borderRadius: '4px', overflow: 'hidden' }}>
+            <div style={{ width: `${downloadPct}%`, height: '100%', background: 'var(--accent-primary)', transition: 'width 0.2s' }} />
+          </div>
+        </div>
+      )}
+
+      {/* Active Runtime Status & Concurrent Instances */}
       <div
         style={{
           background: 'var(--bg-secondary)',
           borderRadius: 'var(--radius-md)',
           border: '1px solid var(--border-primary)',
-          padding: '20px',
-          marginBottom: '20px',
+          padding: '18px',
         }}
       >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: '16px',
-          }}
-        >
-          <div
-            style={{ display: 'flex', alignItems: 'center', gap: '10px' }}
-          >
-            <span style={{ color: current.color }}>{current.icon}</span>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '10px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            {isRunning ? <CheckCircle2 size={18} color="var(--accent-success)" /> : <HardDrive size={18} color="var(--text-secondary)" />}
             <div>
-              <div
-                style={{
-                  fontWeight: 600,
-                  color: 'var(--text-primary)',
-                  fontSize: '0.95rem',
-                }}
-              >
-                {modelStatus?.model_name ?? 'No model'}
+              <div style={{ fontWeight: 700, fontSize: '0.94rem', color: 'var(--text-primary)' }}>
+                {isRunning
+                  ? `${activeModels.length || 1} Active Model(s) Running Offline`
+                  : installed.length > 0
+                  ? `${installed.length} model(s) ready on this system`
+                  : 'No model installed yet'}
               </div>
-              <div style={{ color: current.color, fontSize: '0.8rem' }}>
-                {current.label}
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                {isRunning
+                  ? `Primary port ${modelStatus?.port} · Start additional models to bind separate ports`
+                  : 'Select any installed model and click Start'}
               </div>
             </div>
           </div>
 
           <button
-            onClick={() => checkStatus()}
-            style={{
-              padding: '6px',
-              background: 'none',
-              border: 'none',
-              color: 'var(--text-secondary)',
-              cursor: 'pointer',
+            type="button"
+            onClick={() => {
+              checkStatus();
+              refreshModels();
             }}
-            title="Refresh status"
+            style={{ background: 'var(--bg-tertiary)', border: '1px solid var(--border-primary)', borderRadius: 'var(--radius-sm)', padding: '6px 10px', color: 'var(--text-primary)', cursor: 'pointer' }}
+            title="Refresh"
           >
-            <RefreshCw size={16} />
+            <RefreshCw size={14} />
           </button>
         </div>
 
-        {/* Model details */}
-        {modelStatus && (
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              gap: '10px',
-              padding: '12px',
-              background: 'var(--bg-primary)',
-              borderRadius: 'var(--radius-sm)',
-              marginBottom: '16px',
-            }}
-          >
-            <div>
-              <span
+        {installed.length > 0 && (
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+            <select
+              value={selectedFile}
+              onChange={(e) => setSelectedFile(e.target.value)}
+              style={{
+                flex: 1,
+                minWidth: '200px',
+                padding: '8px 12px',
+                background: 'var(--bg-tertiary)',
+                color: 'var(--text-primary)',
+                border: '1px solid var(--border-primary)',
+                borderRadius: 'var(--radius-sm)',
+                fontSize: '0.84rem',
+              }}
+            >
+              {installed.map((m) => (
+                <option key={m.path} value={m.filename}>
+                  {m.display_name || m.filename} ({formatBytes(m.size_bytes)})
+                </option>
+              ))}
+            </select>
+
+            {!isRunning ? (
+              <button
+                type="button"
+                onClick={() => handleStartSelected()}
+                disabled={isLoading || !selectedFile}
                 style={{
-                  color: 'var(--text-tertiary)',
-                  fontSize: '0.75rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '8px 16px',
+                  borderRadius: 'var(--radius-sm)',
+                  background: 'var(--accent-primary)',
+                  color: '#ffffff',
+                  border: 'none',
+                  fontWeight: 700,
+                  cursor: 'pointer',
                 }}
               >
-                Context Size
-              </span>
-              <div
-                style={{
-                  color: 'var(--text-primary)',
-                  fontWeight: 600,
-                  fontSize: '0.9rem',
-                }}
-              >
-                {modelStatus.ctx_size} tokens
-              </div>
-            </div>
-            <div>
-              <span
-                style={{
-                  color: 'var(--text-tertiary)',
-                  fontSize: '0.75rem',
-                }}
-              >
-                Threads
-              </span>
-              <div
-                style={{
-                  color: 'var(--text-primary)',
-                  fontWeight: 600,
-                  fontSize: '0.9rem',
-                }}
-              >
-                {modelStatus.threads}
-              </div>
-            </div>
-            {modelStatus.port && (
-              <div>
-                <span
+                <Play size={15} /> Start
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleStartSelected()}
+                  disabled={isLoading || !selectedFile}
                   style={{
-                    color: 'var(--text-tertiary)',
-                    fontSize: '0.75rem',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '8px 12px',
+                    borderRadius: 'var(--radius-sm)',
+                    background: 'var(--accent-primary)',
+                    color: '#ffffff',
+                    border: 'none',
+                    fontWeight: 700,
+                    cursor: 'pointer',
                   }}
                 >
-                  Port
-                </span>
-                <div
+                  <Play size={14} /> Start Additional
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stopModel()}
+                  disabled={isLoading}
                   style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '8px 14px',
+                    borderRadius: 'var(--radius-sm)',
+                    background: 'var(--bg-tertiary)',
                     color: 'var(--text-primary)',
-                    fontWeight: 600,
-                    fontSize: '0.9rem',
+                    border: '1px solid var(--accent-primary)',
+                    fontWeight: 700,
+                    cursor: 'pointer',
                   }}
                 >
-                  {modelStatus.port}
-                </div>
-              </div>
+                  <Square size={14} /> Stop All
+                </button>
+              </>
+            )}
+
+            {selectedFile && (
+              <button
+                type="button"
+                onClick={() => handleDelete(selectedFile)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  padding: '8px 12px',
+                  borderRadius: 'var(--radius-sm)',
+                  background: 'var(--bg-tertiary)',
+                  color: 'var(--text-primary)',
+                  border: '1px solid var(--border-primary)',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+                title="Delete selected model"
+              >
+                <Trash2 size={14} /> Delete
+              </button>
             )}
           </div>
         )}
 
-        {/* Start/Stop buttons */}
-        <div style={{ display: 'flex', gap: '10px' }}>
-          {modelState !== 'active' ? (
-            <button
-              onClick={() => startModel()}
-              disabled={isLoading || modelState === 'not_downloaded'}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '10px 20px',
-                borderRadius: 'var(--radius-sm)',
-                background:
-                  modelState === 'not_downloaded'
-                    ? 'var(--bg-tertiary)'
-                    : 'var(--accent-success)',
-                color:
-                  modelState === 'not_downloaded'
-                    ? 'var(--text-tertiary)'
-                    : '#fff',
-                border: 'none',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
-              <Play size={16} /> Start Model
-            </button>
-          ) : (
-            <button
-              onClick={() => stopModel()}
-              disabled={isLoading}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '10px 20px',
-                borderRadius: 'var(--radius-sm)',
-                background: 'rgba(248, 113, 113, 0.1)',
-                color: 'var(--accent-error)',
-                border: '1px solid var(--accent-error)',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
-              <Square size={16} /> Stop Model
-            </button>
-          )}
-        </div>
+        {activeModels.length > 0 && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '12px', paddingTop: '10px', borderTop: '1px solid var(--border-primary)' }}>
+            {activeModels.map((inst) => (
+              <div
+                key={`${inst.display_name}-${inst.port}`}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '7px 10px',
+                  borderRadius: 'var(--radius-sm)',
+                  background: 'var(--bg-tertiary)',
+                  fontSize: '0.8rem',
+                }}
+              >
+                <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+                  {inst.display_name}{' '}
+                  <span style={{ color: 'var(--text-tertiary)', fontFamily: 'var(--font-mono)' }}>· Port {inst.port}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => stopModel(inst.display_name)}
+                  style={{
+                    padding: '4px 10px',
+                    borderRadius: 'var(--radius-sm)',
+                    background: 'var(--bg-secondary)',
+                    border: '1px solid var(--accent-primary)',
+                    color: 'var(--text-primary)',
+                    fontSize: '0.74rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Stop
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Error */}
-      {error && (
+      {(error || localError) && (
         <div
           style={{
             padding: '10px 14px',
             borderRadius: 'var(--radius-sm)',
-            background: 'rgba(248, 113, 113, 0.08)',
-            border: '1px solid var(--accent-error)',
-            color: 'var(--accent-error)',
-            fontSize: '0.85rem',
-            marginBottom: '20px',
+            background: 'var(--bg-secondary)',
+            borderLeft: '3px solid var(--accent-primary)',
+            border: '1px solid var(--border-primary)',
+            color: 'var(--text-primary)',
+            fontSize: '0.84rem',
+            display: 'flex',
+            justifyContent: 'space-between',
           }}
         >
-          {error}
+          <span>{localError || error}</span>
           <button
-            onClick={clearError}
-            style={{
-              marginLeft: '10px',
-              background: 'none',
-              border: 'none',
-              color: 'var(--accent-error)',
-              cursor: 'pointer',
-              textDecoration: 'underline',
+            type="button"
+            onClick={() => {
+              clearError();
+              setLocalError(null);
             }}
+            style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer' }}
           >
             Dismiss
           </button>
         </div>
       )}
 
-      {/* Instructions for no model */}
-      {modelState === 'not_downloaded' && (
-        <div
-          style={{
-            background: 'var(--bg-secondary)',
-            borderRadius: 'var(--radius-md)',
-            border: '1px solid var(--border-primary)',
-            padding: '20px',
-            marginBottom: '20px',
-          }}
-        >
-          <h3
-            style={{
-              color: 'var(--text-primary)',
-              fontSize: '0.95rem',
-              fontWeight: 600,
-              marginBottom: '10px',
-            }}
-          >
-            📥 How to add a model
-          </h3>
-          <ol
-            style={{
-              color: 'var(--text-secondary)',
-              fontSize: '0.85rem',
-              lineHeight: 1.7,
-              paddingLeft: '20px',
-              margin: 0,
-            }}
-          >
-            <li>
-              Download a GGUF model (recommended:
-              Qwen2.5-3B-Instruct-Q4_K_M.gguf)
-            </li>
-            <li>Place it in the app data models folder</li>
-            <li>Click &quot;Start Model&quot; above</li>
-            <li>Wait 30-60 seconds for the model to load</li>
-          </ol>
-        </div>
-      )}
-
-      {/* Cloud API Fallback */}
-      <div
-        style={{
-          background: 'var(--bg-secondary)',
-          borderRadius: 'var(--radius-md)',
-          border: '1px solid var(--border-primary)',
-          padding: '20px',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: cloudEnabled ? '14px' : '0',
-          }}
-        >
-          <div
-            style={{ display: 'flex', alignItems: 'center', gap: '10px' }}
-          >
-            <Cloud size={18} color="var(--text-secondary)" />
-            <div>
-              <div
-                style={{
-                  fontWeight: 600,
-                  color: 'var(--text-primary)',
-                  fontSize: '0.9rem',
-                }}
-              >
-                Cloud API Fallback
-              </div>
-              <div
-                style={{
-                  color: 'var(--text-tertiary)',
-                  fontSize: '0.78rem',
-                }}
-              >
-                Use a remote API when local model is unavailable
-              </div>
-            </div>
-          </div>
-
-          <label
-            style={{
-              position: 'relative',
-              display: 'inline-block',
-              width: '44px',
-              height: '24px',
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={cloudEnabled}
-              onChange={(e) => setCloudEnabled(e.target.checked)}
-              style={{ opacity: 0, width: 0, height: 0 }}
-            />
-            <span
+      {/* Built-In App Model Catalog */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <h3 style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+          Built-In Offline Model Catalog
+        </h3>
+        {catalog.map((item) => {
+          const isInstalled = installed.some(
+            (i) => i.filename.toLowerCase() === item.filename.toLowerCase()
+          );
+          const isThisDownloading = installingFile === item.filename;
+          return (
+            <div
+              key={item.id}
               style={{
-                position: 'absolute',
-                cursor: 'pointer',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                borderRadius: '12px',
-                background: cloudEnabled
-                  ? 'var(--accent-primary)'
-                  : 'var(--bg-tertiary)',
-                transition: 'background 0.2s',
-              }}
-            >
-              <span
-                style={{
-                  position: 'absolute',
-                  height: '18px',
-                  width: '18px',
-                  left: cloudEnabled ? '23px' : '3px',
-                  bottom: '3px',
-                  borderRadius: '50%',
-                  background: '#fff',
-                  transition: 'left 0.2s',
-                }}
-              />
-            </span>
-          </label>
-        </div>
-
-        {cloudEnabled && (
-          <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '0.8rem',
-                fontWeight: 600,
-                color: 'var(--text-secondary)',
-                marginBottom: '6px',
-              }}
-            >
-              API Key
-            </label>
-            <input
-              type="password"
-              value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
-              placeholder="Enter your API key..."
-              style={{
-                width: '100%',
-                padding: '8px 12px',
-                borderRadius: 'var(--radius-sm)',
-                background: 'var(--bg-primary)',
-                color: 'var(--text-primary)',
+                background: 'var(--bg-secondary)',
                 border: '1px solid var(--border-primary)',
-                fontSize: '0.85rem',
-                outline: 'none',
-                boxSizing: 'border-box',
+                borderRadius: 'var(--radius-md)',
+                padding: '14px 16px',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '12px',
+                flexWrap: 'wrap',
               }}
-            />
-          </div>
-        )}
+            >
+              <div style={{ flex: 1, minWidth: '220px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <span style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text-primary)' }}>
+                    {item.name}
+                  </span>
+                  {item.compat_badge && (
+                    <span
+                      style={{
+                        fontSize: '0.68rem',
+                        fontWeight: 700,
+                        padding: '2px 7px',
+                        borderRadius: 'var(--radius-full)',
+                        background: item.required ? 'var(--accent-primary)' : 'var(--bg-tertiary)',
+                        border: item.required ? '1px solid var(--accent-primary)' : '1px solid var(--border-primary)',
+                        color: item.required ? '#ffffff' : 'var(--text-secondary)',
+                      }}
+                    >
+                      {item.compat_badge}
+                    </span>
+                  )}
+                </div>
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '3px' }}>
+                  {item.size_label} · {item.description}
+                </div>
+              </div>
+
+              {isInstalled ? (
+                <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                  <button
+                    type="button"
+                    onClick={() => handleStartSelected(item.filename)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '7px 14px',
+                      borderRadius: 'var(--radius-sm)',
+                      background: 'var(--bg-tertiary)',
+                      border: '1px solid var(--accent-success)',
+                      color: 'var(--text-primary)',
+                      fontSize: '0.8rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <CheckCircle2 size={14} color="var(--accent-success)" /> Start
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(item.filename)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      padding: '7px 10px',
+                      borderRadius: 'var(--radius-sm)',
+                      background: 'var(--bg-tertiary)',
+                      border: '1px solid var(--border-primary)',
+                      color: 'var(--text-primary)',
+                      fontSize: '0.8rem',
+                      cursor: 'pointer',
+                    }}
+                    title="Delete model"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              ) : isThisDownloading ? (
+                <button
+                  type="button"
+                  onClick={handleCancelDownload}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '7px 14px',
+                    borderRadius: 'var(--radius-sm)',
+                    background: 'var(--bg-tertiary)',
+                    border: '1px solid var(--accent-primary)',
+                    color: 'var(--text-primary)',
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <XCircle size={14} /> Stop ({downloadPct}%)
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => handleInstall(item)}
+                  disabled={Boolean(installingFile)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '7px 14px',
+                    borderRadius: 'var(--radius-sm)',
+                    background: 'var(--accent-primary)',
+                    color: '#ffffff',
+                    border: 'none',
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    cursor: installingFile ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  <Download size={14} /> Install
+                </button>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

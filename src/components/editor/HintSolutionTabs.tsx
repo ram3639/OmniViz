@@ -1,86 +1,106 @@
 /**
  * src/components/editor/HintSolutionTabs.tsx
  * ──────────────────────────────────────────
- * Effort-gated hint and solution panel. Tabs unlock progressively
- * based on drill_attempts count from progressStore:
- *   Attempt 1 fail → "Visual Trace" tab (highlight diverging VIZ_FRAME)
- *   Attempt 2 fail → "Hint" tab (AI Tutor conceptual nudge)
- *   Attempt 3 fail → "Scaffold" tab (partial code scaffold)
- *   Attempt 4+ → "Solution" tab (full solution + spawns Variant Drill)
- * Each locked tab shows a lock icon with "Run your code X more time(s)".
+ * Effort- and verification-gated hint & solution panel:
+ *   - Admin / Faculty (`isPrivileged`): all tabs + Solution unlocked immediately.
+ *   - Student: Visual Trace / Hint / Scaffold unlock progressively on genuine runs;
+ *     Full Solution stays locked until `codeVerified` confirms real code effort
+ *     (model + structural check — prevents 4-empty-click bypasses).
  */
 
+import { CheckCircle2, Hammer, Lightbulb, Lock, Search, ShieldCheck, Zap } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { HINT_THRESHOLDS } from '../../lib/constants';
 
 interface HintTab {
   key: string;
   label: string;
-  emoji: string;
+  icon: ReactNode;
   threshold: number;
   content: string;
 }
 
 interface HintSolutionTabsProps {
-  /** Number of failed attempts so far */
   attempts: number;
-  /** Visual trace hint text */
   visualTrace?: string;
-  /** AI conceptual nudge text */
   aiHint?: string;
-  /** Partial code scaffold */
   scaffold?: string;
-  /** Full solution code */
   solution?: string;
-  /** Callback when viewing full solution (triggers variant drill) */
+  isPrivileged?: boolean;
+  codeVerified?: boolean;
+  verificationFeedback?: string | null;
   onViewSolution?: () => void;
 }
 
 export default function HintSolutionTabs({
   attempts,
-  visualTrace = 'No visual trace available yet.',
-  aiHint = 'AI hint will appear after more attempts.',
-  scaffold = '// Scaffold code not available yet.',
-  solution = '// Full solution not available yet.',
+  visualTrace = 'Step through Animate & Sim to inspect state updates.',
+  aiHint = 'Check loop invariants and boundary conditions.',
+  scaffold = '// Write core loop / state transition here.',
+  solution = '// Solution unavailable.',
+  isPrivileged = false,
+  codeVerified = false,
+  verificationFeedback = null,
   onViewSolution,
 }: HintSolutionTabsProps) {
   const tabs: HintTab[] = [
-    { key: 'trace', label: 'Visual Trace', emoji: '🔍', threshold: HINT_THRESHOLDS.VISUAL_TRACE, content: visualTrace },
-    { key: 'hint', label: 'Hint', emoji: '💡', threshold: HINT_THRESHOLDS.AI_NUDGE, content: aiHint },
-    { key: 'scaffold', label: 'Scaffold', emoji: '🏗️', threshold: HINT_THRESHOLDS.SCAFFOLD, content: scaffold },
-    { key: 'solution', label: 'Solution', emoji: '✅', threshold: HINT_THRESHOLDS.FULL_SOLUTION, content: solution },
+    { key: 'trace', label: 'Visual Trace', icon: <Search size={13} />, threshold: HINT_THRESHOLDS.VISUAL_TRACE, content: visualTrace },
+    { key: 'hint', label: 'Hint', icon: <Lightbulb size={13} />, threshold: HINT_THRESHOLDS.AI_NUDGE, content: aiHint },
+    { key: 'scaffold', label: 'Scaffold', icon: <Hammer size={13} />, threshold: HINT_THRESHOLDS.SCAFFOLD, content: scaffold },
+    { key: 'solution', label: 'Solution', icon: <CheckCircle2 size={13} />, threshold: HINT_THRESHOLDS.FULL_SOLUTION, content: solution },
   ];
 
   return (
     <div className="hint-tabs">
       <div className="hint-tabs-header">
-        <span className="hint-title">Help & Hints</span>
-        <span className="hint-attempts">{attempts} attempt{attempts !== 1 ? 's' : ''}</span>
+        <span className="hint-title">Hints &amp; Reference</span>
+        <span className="hint-attempts">
+          {isPrivileged ? (
+            <span className="inline-flex items-center gap-1">
+              <ShieldCheck size={12} /> Faculty / Admin Access
+            </span>
+          ) : (
+            `${attempts} run${attempts !== 1 ? 's' : ''} · ${codeVerified ? 'Attempt verified' : 'Code verification required for solution'}`
+          )}
+        </span>
       </div>
+
+      {verificationFeedback && (
+        <div className="hint-verify-note">{verificationFeedback}</div>
+      )}
 
       <div className="hint-tabs-content">
         {tabs.map((tab) => {
-          const isUnlocked = attempts >= tab.threshold;
-          const remaining = tab.threshold - attempts;
+          const isSolution = tab.key === 'solution';
+          const isUnlocked = isPrivileged
+            ? true
+            : isSolution
+            ? codeVerified && attempts >= 1
+            : attempts >= tab.threshold;
+
+          const lockText = isSolution
+            ? 'Write a genuine code attempt and click Verify Code'
+            : `Run ${Math.max(1, tab.threshold - attempts)} more time${tab.threshold - attempts !== 1 ? 's' : ''}`;
 
           return (
             <div key={tab.key} className={`hint-tab-item ${isUnlocked ? 'unlocked' : 'locked'}`}>
               <div className="hint-tab-label">
-                <span>{tab.emoji} {tab.label}</span>
+                <span className="inline-flex items-center gap-1">{tab.icon} {tab.label}</span>
                 {!isUnlocked && (
-                  <span className="hint-lock">
-                    🔒 Run {remaining} more time{remaining !== 1 ? 's' : ''}
+                  <span className="hint-lock inline-flex items-center gap-1">
+                    <Lock size={11} /> {lockText}
                   </span>
                 )}
               </div>
 
               {isUnlocked && (
                 <div className="hint-tab-body">
-                  {tab.key === 'solution' ? (
+                  {isSolution ? (
                     <div>
                       <pre className="hint-code">{tab.content}</pre>
-                      {onViewSolution && (
-                        <p className="hint-variant-note">
-                          ⚡ Viewing the solution will generate a <strong>Variant Drill</strong> to confirm understanding.
+                      {onViewSolution && !isPrivileged && (
+                        <p className="hint-variant-note flex items-center gap-1.5">
+                          <Zap size={13} /> Reference solution unlocked after code verification.
                         </p>
                       )}
                     </div>
@@ -109,6 +129,8 @@ export default function HintSolutionTabs({
           align-items: center;
           padding: 8px 12px;
           border-bottom: 1px solid var(--border-primary);
+          gap: 10px;
+          flex-wrap: wrap;
         }
         .hint-title {
           font-size: 0.8rem;
@@ -120,6 +142,14 @@ export default function HintSolutionTabs({
           color: var(--text-tertiary);
           font-family: var(--font-mono);
         }
+        .hint-verify-note {
+          padding: 8px 12px;
+          font-size: 0.78rem;
+          color: var(--text-primary);
+          background: var(--bg-tertiary);
+          border-bottom: 1px solid var(--border-primary);
+          border-left: 3px solid var(--accent-primary);
+        }
         .hint-tabs-content { padding: 6px; }
         .hint-tab-item {
           border: 1px solid var(--border-primary);
@@ -127,7 +157,7 @@ export default function HintSolutionTabs({
           margin-bottom: 4px;
           overflow: hidden;
         }
-        .hint-tab-item.locked { opacity: 0.5; }
+        .hint-tab-item.locked { opacity: 0.65; }
         .hint-tab-label {
           display: flex;
           justify-content: space-between;
@@ -137,6 +167,8 @@ export default function HintSolutionTabs({
           font-weight: 500;
           color: var(--text-secondary);
           background: var(--bg-tertiary);
+          gap: 8px;
+          flex-wrap: wrap;
         }
         .hint-lock {
           font-size: 0.7rem;
@@ -156,13 +188,15 @@ export default function HintSolutionTabs({
           border-radius: var(--radius-sm);
           overflow-x: auto;
           color: var(--text-primary);
-          white-space: pre-wrap;
-          margin: 0;
+          border: 1px solid var(--border-primary);
         }
         .hint-variant-note {
-          font-size: 0.75rem;
-          color: var(--accent-warning);
           margin-top: 8px;
+          font-size: 0.75rem;
+          color: var(--text-secondary);
+          padding: 6px 10px;
+          background: var(--bg-tertiary);
+          border-radius: var(--radius-sm);
         }
       `}</style>
     </div>

@@ -1,11 +1,3 @@
-/**
- * drill.json — Tokenization Module ("Token Chop-Shop")
- *
- * 4 Python coding drills that progressively build tokenization skills:
- * from basic whitespace splitting to implementing a BPE merge step
- * and building a vocabulary from a corpus. Each drill includes starter
- * code, a full solution, progressive hints, and test cases.
- */
 [
   {
     "id": "tokenization-drill-01",

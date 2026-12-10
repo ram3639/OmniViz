@@ -1,261 +1,55 @@
-/**
- * lesson.json — Hashing Module
- * Comedy Concept: "Hashing Club Bouncer"
- * 
- * The hash table is an exclusive nightclub. The hash function is the bouncer
- * who checks your ID and assigns you a VIP booth (index). Collisions happen
- * when two guests get assigned the same booth — drama ensues!
- * 
- * 8 lesson steps covering: what is hashing, hash functions, hash tables,
- * collisions, chaining, open addressing (linear probing), load factor, rehashing.
- * Engine: "linear" throughout.
- */
 [
   {
     "step": 1,
-    "title": "What Is Hashing? — Welcome to Club Hash!",
-    "explanation": "Imagine a nightclub called **Club Hash**. Instead of wandering around looking for a seat (that's O(n) energy, way too much cardio), the bouncer at the door takes one look at your ID and says: 'You're in Booth 3. Go.' That instant seat assignment? That's **hashing** — transforming a key (your name) into an index (your booth number) in constant time. No searching, no waiting in line, no drama... well, *almost* no drama. Hashing gives us O(1) average-case lookups, inserts, and deletes. The bouncer is fast, efficient, and doesn't play favorites.",
+    "title": "Deterministic Hash Mapping & Uniform Compression",
+    "explanation": "A hash function h: U -> {0, 1, ..., M-1} compresses keys from a large universe U into fixed bucket indices of table size M in O(|key|) time. Under Simple Uniform Hashing (SUH), each key hashes independently with probability 1/M, yielding expected O(1 + alpha) lookup cost at load factor alpha = n / M.",
     "frames": [
       {
         "step": 1,
-        "line": 0,
+        "line": 1,
         "engine": "linear",
         "action": "init_cells",
-        "payload": { "size": 8, "labels": ["0","1","2","3","4","5","6","7"], "values": [null,null,null,null,null,null,null,null] },
-        "caption": "🏪 Club Hash has 8 empty VIP booths, waiting for guests."
+        "payload": { "values": ["0", "1", "2", "3", "4", "5", "6"] },
+        "caption": "Step 1 (Bucket Array Initialization): Allocate hash table of prime modulus M = 7 slots [0..6]."
       },
       {
         "step": 2,
-        "line": 0,
+        "line": 2,
         "engine": "linear",
-        "action": "highlight_cell",
-        "payload": { "index": 3, "color": "gold", "label": "Booth 3" },
-        "caption": "🕶️ Bouncer points: 'You! Booth 3. No questions.'"
+        "action": "hash_compute",
+        "payload": { "key": "Alice", "formula": "sum(ord) % 7 = 478 % 7 = 2", "result": 2 },
+        "caption": "Step 2 (Modular Compression): Compute hash('Alice') = 478 mod 7 = bucket index 2 in O(k) character time."
       },
       {
         "step": 3,
-        "line": 0,
+        "line": 3,
         "engine": "linear",
         "action": "insert_cell",
-        "payload": { "index": 3, "value": "Alice", "color": "green" },
-        "caption": "✅ Alice is seated at Booth 3 in O(1) time. VIP treatment!"
+        "payload": { "index": 2, "value": "Alice" },
+        "caption": "Step 3 (Direct Bucket Placement): Store key 'Alice' directly in slot 2."
       }
     ]
   },
   {
     "step": 2,
-    "title": "Hash Functions — The Bouncer's Secret Formula",
-    "explanation": "The bouncer doesn't just *guess* your booth. He has a **secret formula** — the **hash function**. He takes your name, does some math wizardry (like summing ASCII values), and mods it by the number of booths: `h(key) = sum(ord(c) for c in key) % table_size`. A good hash function is: (1) **Deterministic** — same name, same booth, every time. (2) **Uniform** — spreads guests evenly across booths. (3) **Fast** — O(1) computation. A bad hash function is like a bouncer who sends everyone to Booth 0. That's not a nightclub, that's a mosh pit.",
+    "title": "Collision Resolution via Separate Chaining",
+    "explanation": "By the Pigeonhole Principle, when |U| > M distinct keys can collide at the same index (h(k_1) = h(k_2)). Separate chaining maintains an auxiliary linked bucket per table slot so colliding entries append without overwriting or primary clustering, keeping worst-case search O(1 + alpha) in expectation.",
     "frames": [
       {
-        "step": 1,
-        "line": 0,
+        "step": 4,
+        "line": 4,
         "engine": "linear",
         "action": "hash_compute",
-        "payload": { "key": "Bob", "ascii_values": [66, 111, 98], "sum": 275, "table_size": 8, "result": 3, "formula": "275 % 8 = 3" },
-        "caption": "🧮 Bouncer calculates: B(66)+o(111)+b(98) = 275 → 275 % 8 = Booth 3"
+        "payload": { "key": "Bob", "formula": "275 % 7 = 2 (COLLISION)", "result": 2 },
+        "caption": "Step 4 (Hash Collision): Second key 'Bob' hashes to occupied slot 2."
       },
       {
-        "step": 2,
-        "line": 0,
-        "engine": "linear",
-        "action": "hash_compute",
-        "payload": { "key": "Eve", "ascii_values": [69, 118, 101], "sum": 288, "table_size": 8, "result": 0, "formula": "288 % 8 = 0" },
-        "caption": "🧮 Bouncer calculates: E(69)+v(118)+e(101) = 288 → 288 % 8 = Booth 0"
-      },
-      {
-        "step": 3,
-        "line": 0,
-        "engine": "linear",
-        "action": "insert_cell",
-        "payload": { "index": 0, "value": "Eve", "color": "green" },
-        "caption": "✅ Eve goes to Booth 0. The formula never lies!"
-      }
-    ]
-  },
-  {
-    "step": 3,
-    "title": "Hash Tables — The Floor Plan",
-    "explanation": "The **hash table** is the club's floor plan — an array of booths where each index can hold a guest (key-value pair). The basic operations are: **Insert** (seat a guest), **Search** (find a guest), and **Delete** (kick someone out — they know what they did). Under the hood, it's just an array! Python's `dict` and Java's `HashMap` are both hash tables wearing fancy clothes. The bouncer (hash function) maps keys to indices, and the array stores the actual data. Simple, elegant, O(1) on average.",
-    "frames": [
-      {
-        "step": 1,
-        "line": 0,
-        "engine": "linear",
-        "action": "init_cells",
-        "payload": { "size": 8, "labels": ["0","1","2","3","4","5","6","7"], "values": [null,null,null,null,null,null,null,null] },
-        "caption": "📋 Fresh hash table: 8 slots, all empty. The club just opened!"
-      },
-      {
-        "step": 2,
-        "line": 0,
-        "engine": "linear",
-        "action": "insert_cell",
-        "payload": { "operations": [{"index": 0, "value": "Eve:🎵"}, {"index": 3, "value": "Bob:🍹"}, {"index": 5, "value": "Dan:💃"}], "color": "green" },
-        "caption": "🎉 Three guests seated! Eve@0, Bob@3, Dan@5 — instant O(1) placement."
-      },
-      {
-        "step": 3,
-        "line": 0,
-        "engine": "linear",
-        "action": "highlight_cell",
-        "payload": { "index": 3, "color": "cyan", "annotation": "SEARCH: Bob found!" },
-        "caption": "🔍 Looking for Bob? Booth 3. Found in O(1). No searching needed!"
-      }
-    ]
-  },
-  {
-    "step": 4,
-    "title": "Collisions — 'That's MY Booth!'",
-    "explanation": "Here's where the drama starts. 🍿 Two guests hash to the **same booth**. The bouncer says 'Booth 3' to both Bob AND Carol. This is a **collision** — and it's inevitable! The **Pigeonhole Principle** says: if you have more possible keys than booths, collisions WILL happen. It's like having 100 guests and 8 booths — someone's sharing. The question isn't IF collisions happen, but HOW we handle the chaos. Two main strategies: **Chaining** (share the booth) and **Open Addressing** (find another booth). Let's see both!",
-    "frames": [
-      {
-        "step": 1,
-        "line": 0,
-        "engine": "linear",
-        "action": "hash_compute",
-        "payload": { "key": "Carol", "ascii_values": [67,97,114,111,108], "sum": 497, "table_size": 8, "result": 1, "formula": "497 % 8 = 1" },
-        "caption": "🧮 Carol hashes to Booth 1..."
-      },
-      {
-        "step": 2,
-        "line": 0,
-        "engine": "linear",
-        "action": "hash_compute",
-        "payload": { "key": "Dave", "ascii_values": [68,97,118,101], "sum": 384, "table_size": 8, "result": 0, "formula": "384 % 8 = 0" },
-        "caption": "🧮 Dave ALSO hashes to... wait... Booth 0?! Eve is already there!"
-      },
-      {
-        "step": 3,
-        "line": 0,
-        "engine": "linear",
-        "action": "highlight_cell",
-        "payload": { "index": 0, "color": "red", "annotation": "💥 COLLISION!", "values": ["Eve", "Dave→?"] },
-        "caption": "💥 COLLISION at Booth 0! Two guests, one booth. Bouncer needs a plan!"
-      }
-    ]
-  },
-  {
-    "step": 5,
-    "title": "Chaining — 'Fine, Share the Booth!'",
-    "explanation": "**Chaining** (aka Separate Chaining) is the bouncer's chill approach: 'You both hash to Booth 0? Cool, share it. There's a linked list in there.' Each slot in the hash table holds a **linked list** (or any collection). When a collision happens, the new guest is simply appended to that slot's chain. **Pros:** Simple, no limit on guests, graceful degradation. **Cons:** Extra memory for pointers, and if everyone chains at the same slot, you're back to O(n) — that one booth turns into a conga line. Worst case: every key hashes to the same index → one giant linked list → O(n) search. The bouncer's nightmare.",
-    "frames": [
-      {
-        "step": 1,
-        "line": 0,
-        "engine": "linear",
-        "action": "init_cells",
-        "payload": { "size": 8, "labels": ["0","1","2","3","4","5","6","7"], "values": [["Eve"],null,null,["Bob"],null,["Dan"],null,null] },
-        "caption": "📋 Current state: Eve@0, Bob@3, Dan@5 (each in their own chain)."
-      },
-      {
-        "step": 2,
-        "line": 0,
+        "step": 5,
+        "line": 5,
         "engine": "linear",
         "action": "collision_chain",
-        "payload": { "index": 0, "existing": "Eve", "new_value": "Dave", "chain": ["Eve", "Dave"] },
-        "caption": "🔗 Dave collides at Booth 0! Chaining: Eve → Dave. Linked list party!"
-      },
-      {
-        "step": 3,
-        "line": 0,
-        "engine": "linear",
-        "action": "collision_chain",
-        "payload": { "index": 0, "existing": ["Eve", "Dave"], "new_value": "Fay", "chain": ["Eve", "Dave", "Fay"] },
-        "caption": "🔗 Fay ALSO at Booth 0! Chain grows: Eve → Dave → Fay. It's a conga line! 💃"
-      }
-    ]
-  },
-  {
-    "step": 6,
-    "title": "Open Addressing (Linear Probing) — 'Booth Taken? Try Next Door!'",
-    "explanation": "**Open Addressing** is the bouncer's stricter approach: 'One guest per booth. Period.' If your booth is taken, you go to the next one. And the next. And the next. This is **Linear Probing**: `h(key, i) = (h(key) + i) % table_size` where `i` starts at 0 and increments until an empty slot is found. **Pros:** Better cache performance (everything's in the array), no extra pointers. **Cons:** **Primary clustering** — occupied slots clump together like an awkward group at a party, making future insertions slower. When probing, you're essentially going door-to-door asking 'Is this booth free?' Not very VIP.",
-    "frames": [
-      {
-        "step": 1,
-        "line": 0,
-        "engine": "linear",
-        "action": "init_cells",
-        "payload": { "size": 8, "labels": ["0","1","2","3","4","5","6","7"], "values": ["Eve",null,null,"Bob",null,"Dan",null,null] },
-        "caption": "📋 Club layout: Eve@0, Bob@3, Dan@5. Dave wants Booth 0..."
-      },
-      {
-        "step": 2,
-        "line": 0,
-        "engine": "linear",
-        "action": "highlight_cell",
-        "payload": { "indices": [0, 1], "colors": ["red", "gold"], "annotations": ["Taken!", "Empty!"], "probe_sequence": true },
-        "caption": "🚶 Linear Probe: Booth 0 taken → try Booth 1... it's EMPTY!"
-      },
-      {
-        "step": 3,
-        "line": 0,
-        "engine": "linear",
-        "action": "insert_cell",
-        "payload": { "index": 1, "value": "Dave", "color": "green", "annotation": "Probed 1 step" },
-        "caption": "✅ Dave lands at Booth 1 after 1 probe. Not his first choice, but hey, he's in!"
-      }
-    ]
-  },
-  {
-    "step": 7,
-    "title": "Load Factor — How Crowded Is the Club?",
-    "explanation": "The **load factor** (α) is the club's occupancy ratio: `α = n / m` where `n` = number of guests and `m` = number of booths. It tells us how packed the club is. **α = 0.0** → Ghost town. No collisions, but you're wasting booths. **α = 0.5** → Sweet spot. Good performance, reasonable space. **α = 0.75** → Getting crowded. Java's HashMap resizes here. **α = 1.0** → Standing room only (open addressing is impossible). **α > 1.0** → Only possible with chaining; the conga lines are getting ridiculous. Rule of thumb: keep α below 0.75 for open addressing. The bouncer can only do so much!",
-    "frames": [
-      {
-        "step": 1,
-        "line": 0,
-        "engine": "linear",
-        "action": "init_cells",
-        "payload": { "size": 8, "labels": ["0","1","2","3","4","5","6","7"], "values": ["Eve","Dave",null,"Bob",null,"Dan",null,null], "highlight_filled": true, "load_factor": "3/8 = 0.375" },
-        "caption": "📊 Load Factor α = 3/8 = 0.375. Plenty of room. Bouncer is relaxed. 😎"
-      },
-      {
-        "step": 2,
-        "line": 0,
-        "engine": "linear",
-        "action": "init_cells",
-        "payload": { "size": 8, "labels": ["0","1","2","3","4","5","6","7"], "values": ["Eve","Dave","Fay","Bob","Gina","Dan","Hank",null], "highlight_filled": true, "load_factor": "7/8 = 0.875" },
-        "caption": "🔥 Load Factor α = 7/8 = 0.875. Club is PACKED. Collisions everywhere!"
-      },
-      {
-        "step": 3,
-        "line": 0,
-        "engine": "linear",
-        "action": "highlight_cell",
-        "payload": { "index": 7, "color": "red", "annotation": "Last booth!", "alert": "THRESHOLD EXCEEDED" },
-        "caption": "🚨 α > 0.75! Performance is degrading. Time to expand the club!"
-      }
-    ]
-  },
-  {
-    "step": 8,
-    "title": "Rehashing — Grand Reopening! 🎊",
-    "explanation": "When the load factor crosses the threshold, the bouncer calls for a **rehash** — it's renovation time! The club **doubles in size** (or picks the next prime), and **every single guest** gets re-seated using the new hash function (since `table_size` changed, `key % new_size` gives different booths). This is an **O(n) operation** — expensive, but it happens rarely enough that the **amortized cost** of insertion stays O(1). It's like closing the club for one night to remodel, so every future night runs smoothly. Python dicts and Java HashMaps do this automatically behind the scenes!",
-    "frames": [
-      {
-        "step": 1,
-        "line": 0,
-        "engine": "linear",
-        "action": "init_cells",
-        "payload": { "size": 8, "labels": ["0","1","2","3","4","5","6","7"], "values": ["Eve","Dave","Fay","Bob","Gina","Dan","Hank","Ivy"], "load_factor": "8/8 = 1.0", "status": "FULL" },
-        "caption": "😰 Load Factor = 1.0. Club is at capacity. Time to REHASH!"
-      },
-      {
-        "step": 2,
-        "line": 0,
-        "engine": "linear",
-        "action": "init_cells",
-        "payload": { "size": 16, "labels": ["0","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15"], "values": [null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null], "status": "RESIZED" },
-        "caption": "🏗️ Club doubles to 16 booths! All empty — fresh start."
-      },
-      {
-        "step": 3,
-        "line": 0,
-        "engine": "linear",
-        "action": "insert_cell",
-        "payload": { "operations": [{"index": 0, "value": "Eve"}, {"index": 3, "value": "Bob"}, {"index": 5, "value": "Dan"}, {"index": 7, "value": "Ivy"}, {"index": 1, "value": "Dave"}, {"index": 9, "value": "Fay"}, {"index": 11, "value": "Gina"}, {"index": 14, "value": "Hank"}], "color": "green", "new_load_factor": "8/16 = 0.5" },
-        "caption": "🎉 Everyone re-seated with new hashes! α = 0.5. Club is spacious again! 🥳"
+        "payload": { "index": 2, "chain": ["Alice", "Bob"] },
+        "caption": "Step 5 (Separate Chaining): Append 'Bob' onto slot 2 bucket chain -> lookup scans only length alpha=2."
       }
     ]
   }

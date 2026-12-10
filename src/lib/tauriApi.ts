@@ -1,18 +1,15 @@
 /**
  * src/lib/tauriApi.ts
  * ───────────────────
- * Typed wrappers for Tauri invoke() calls.
- * Provides type-safe frontend functions for every Rust command,
- * organized by domain (auth, progress, sandbox, ai, algo, notes, admin).
- * All functions return Promises and handle error extraction.
+ * Typed wrappers for Tauri invoke() calls across auth, progress, sandbox,
+ * AI engine, and admin oversight.
  */
 
 import { invoke } from '@tauri-apps/api/core';
 
-// ── Auth Commands ──
-
 export interface UserResponse {
   id: string;
+  reg_no: string | null;
   full_name: string;
   email: string;
   role: 'admin' | 'faculty' | 'student';
@@ -24,15 +21,25 @@ export interface LoginResponse {
   session_token: string;
 }
 
+export interface EmployeeKeyInfo {
+  key: string;
+  generated_at: string;
+  expires_at: string;
+  seconds_remaining: number;
+}
+
 export const authApi = {
-  login: (email: string, password: string) =>
-    invoke<LoginResponse>('login', { email, password }),
+  login: (identifier: string, password: string) =>
+    invoke<LoginResponse>('login', { identifier, password }),
 
-  registerStudent: (fullName: string, regNo: string, email: string, password: string) =>
-    invoke<UserResponse>('register_student', { fullName, regNo, email, password }),
+  registerStudent: (fullName: string, studentId: string, password: string) =>
+    invoke<UserResponse>('register_student', { fullName, studentId, password }),
 
-  registerFaculty: (fullName: string, email: string, password: string, facultyCode: string) =>
-    invoke<UserResponse>('register_faculty', { fullName, email, password, facultyCode }),
+  registerEmployee: (fullName: string, employeeId: string, password: string, adminKey: string) =>
+    invoke<UserResponse>('register_employee', { fullName, employeeId, password, adminKey }),
+
+  changePassword: (sessionToken: string, currentPassword: string, newPassword: string) =>
+    invoke<boolean>('change_password', { sessionToken, currentPassword, newPassword }),
 
   logout: (sessionToken: string) =>
     invoke<boolean>('logout', { sessionToken }),
@@ -40,8 +47,6 @@ export const authApi = {
   getCurrentUser: (sessionToken: string) =>
     invoke<UserResponse>('get_current_user', { sessionToken }),
 };
-
-// ── Progress Commands ──
 
 export interface ModuleProgress {
   id: string;
@@ -57,21 +62,59 @@ export interface ModuleProgress {
   tested_out: number;
 }
 
+export interface QuizScoreRecord {
+  id: string;
+  user_id: string;
+  source_type: string;
+  topic: string;
+  difficulty: string;
+  score: number;
+  total: number;
+  created_at: string;
+}
+
 export const progressApi = {
   getAllProgress: (userId: string) =>
     invoke<ModuleProgress[]>('get_all_progress', { userId }),
 
-  markExplored: (userId: string, moduleId: string) =>
-    invoke<void>('mark_explored', { userId, moduleId }),
+  markExplored: (userId: string, moduleId: string, subject?: string, tier?: string) =>
+    invoke<void>('mark_explored', { userId, moduleId, subject, tier }),
 
-  markMastered: (userId: string, moduleId: string) =>
-    invoke<void>('mark_mastered', { userId, moduleId }),
+  markMastered: (userId: string, moduleId: string, subject?: string, tier?: string) =>
+    invoke<void>('mark_mastered', { userId, moduleId, subject, tier }),
 
-  recordDrillAttempt: (userId: string, moduleId: string) =>
-    invoke<{ attempts: number; passed: boolean }>('record_drill_attempt', { userId, moduleId }),
+  recordDrillAttempt: (userId: string, moduleId: string, passed?: boolean, subject?: string, tier?: string) =>
+    invoke<{ attempts: number; passed: number }>('record_drill_attempt', {
+      userId,
+      moduleId,
+      passed,
+      subject,
+      tier,
+    }),
+
+  recordQuizScore: (
+    userId: string,
+    sourceType: string,
+    topic: string,
+    difficulty: string,
+    score: number,
+    total: number
+  ) =>
+    invoke<QuizScoreRecord>('record_quiz_score', {
+      userId,
+      sourceType,
+      topic,
+      difficulty,
+      score,
+      total,
+    }),
+
+  getUserScores: (userId: string) =>
+    invoke<QuizScoreRecord[]>('get_user_scores', { userId }),
+
+  resetUserProgress: (sessionToken: string, targetUserId: string) =>
+    invoke<boolean>('reset_user_progress', { sessionToken, targetUserId }),
 };
-
-// ── Sandbox Commands ──
 
 export interface ExecutionResult {
   stdout: string;
@@ -93,14 +136,17 @@ export const sandboxApi = {
     invoke<boolean>('check_runtime_available', { language }),
 };
 
-// ── AI Commands ──
-
 export const aiApi = {
   chat: (messages: unknown[], systemPrompt?: string, temperature?: number) =>
     invoke<string>('ai_chat', { messages, systemPrompt, temperature }),
 
-  generateQuiz: (chunks: string[], numQuestions: number, coveredConcepts: string[]) =>
-    invoke<unknown>('ai_generate_quiz', { chunks, numQuestions, coveredConcepts }),
+  generateQuiz: (
+    chunks: string[],
+    numQuestions: number,
+    coveredConcepts: string[],
+    difficulty?: string
+  ) =>
+    invoke<unknown>('ai_generate_quiz', { chunks, numQuestions, coveredConcepts, difficulty }),
 
   injectViz: (sourceCode: string, language: string) =>
     invoke<string>('ai_inject_viz', { sourceCode, language }),
@@ -112,6 +158,16 @@ export const aiApi = {
     invoke<unknown>('ai_prove_it', { moduleId }),
 
   status: () => invoke<unknown>('ai_status'),
-  start: () => invoke<unknown>('ai_start'),
-  stop: () => invoke<unknown>('ai_stop'),
+  start: (modelFilename?: string) => invoke<unknown>('ai_start', { modelFilename }),
+  stop: (modelFilename?: string) => invoke<unknown>('ai_stop', { modelFilename }),
+  getRecommendedModels: () => invoke<unknown[]>('get_recommended_models'),
+  listInstalledModels: () => invoke<unknown[]>('list_installed_models'),
+  installModelFromCatalog: (filename: string, downloadUrl: string) =>
+    invoke<unknown>('install_model_from_catalog', { filename, downloadUrl }),
+  cancelModelDownload: () => invoke<boolean>('cancel_model_download'),
+  installLlamaRuntime: () => invoke<unknown>('install_llama_runtime'),
+  deleteInstalledModel: (filename: string) =>
+    invoke<boolean>('delete_installed_model', { filename }),
+  extractDocumentText: (fileBytes: number[], filename: string) =>
+    invoke<string>('extract_document_text', { fileBytes, filename }),
 };

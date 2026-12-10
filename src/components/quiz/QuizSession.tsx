@@ -8,10 +8,13 @@
 
 import { useState, useCallback } from 'react';
 import {
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Minus,
   RotateCcw,
   Trophy,
+  XCircle,
 } from 'lucide-react';
 import QuizCard from './QuizCard';
 import type { QuizQuestion } from '../../hooks/useAI';
@@ -21,6 +24,7 @@ interface QuizSessionProps {
   title?: string;
   onRestart?: () => void;
   onExit?: () => void;
+  onComplete?: (correct: number, total: number) => void;
 }
 
 interface AnswerRecord {
@@ -33,6 +37,7 @@ export default function QuizSession({
   title = 'Practice Quiz',
   onRestart,
   onExit,
+  onComplete,
 }: QuizSessionProps) {
   const [currentIdx, setCurrentIdx] = useState(0);
   const [answers, setAnswers] = useState<Map<number, AnswerRecord>>(
@@ -113,9 +118,17 @@ export default function QuizSession({
                         ? 'var(--accent-error)'
                         : 'var(--text-tertiary)',
                     fontSize: '1rem',
+                    display: 'inline-flex',
+                    alignItems: 'center',
                   }}
                 >
-                  {answer?.correct ? '✅' : answer ? '❌' : '⬜'}
+                  {answer?.correct ? (
+                    <CheckCircle2 size={15} />
+                  ) : answer ? (
+                    <XCircle size={15} />
+                  ) : (
+                    <Minus size={15} />
+                  )}
                 </span>
                 <span
                   style={{
@@ -270,7 +283,10 @@ export default function QuizSession({
           </button>
         ) : (
           <button
-            onClick={() => setShowSummary(true)}
+            onClick={() => {
+              setShowSummary(true);
+              onComplete?.(correctCount, questions.length);
+            }}
             style={{
               padding: '8px 20px',
               borderRadius: 'var(--radius-sm)',

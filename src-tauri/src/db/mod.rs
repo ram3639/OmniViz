@@ -10,10 +10,9 @@
 pub mod migrations;
 pub mod seed;
 
-use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
+use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
 use sqlx::SqlitePool;
 use std::path::PathBuf;
-use std::str::FromStr;
 
 /// Shared application database handle, managed as Tauri state.
 /// All command modules access this via `State<'_, AppDb>`.
@@ -29,14 +28,14 @@ pub async fn init_db(app_data_dir: PathBuf) -> Result<AppDb, String> {
         .map_err(|e| format!("Failed to create app data dir: {}", e))?;
 
     let db_path = app_data_dir.join("omniviz.db");
-    let db_url = format!("sqlite:{}?mode=rwc", db_path.to_string_lossy());
 
     println!("[OmniViz] Database path: {}", db_path.display());
 
-    // Connect with WAL journal mode and foreign keys enabled
-    let options = SqliteConnectOptions::from_str(&db_url)
-        .map_err(|e| format!("Invalid DB URL: {}", e))?
-        .journal_mode(sqlx::sqlite::SqliteJournalMode::Wal)
+    // Connect directly via filename (avoids Windows backslash URL issues)
+    // with WAL journal mode and foreign keys enabled.
+    let options = SqliteConnectOptions::new()
+        .filename(&db_path)
+        .journal_mode(SqliteJournalMode::Wal)
         .foreign_keys(true)
         .create_if_missing(true);
 
@@ -57,26 +56,30 @@ pub async fn init_db(app_data_dir: PathBuf) -> Result<AppDb, String> {
     Ok(AppDb { pool })
 }
 
+/// Strip `-- ...` SQL comment lines from a `;`-terminated chunk and return the executable SQL.
+fn clean_sql_statement(raw: &str) -> String {
+    raw.lines()
+        .filter(|line| !line.trim_start().starts_with("--"))
+        .collect::<Vec<_>>()
+        .join("\n")
+        .trim()
+        .to_string()
+}
+
 /// Execute the schema migration SQL against the pool.
 async fn run_migrations(pool: &SqlitePool) -> Result<(), String> {
     let migration_sql = migrations::get_migration_sql();
 
-    // Split by semicolons and execute each statement individually
-    // (sqlx doesn't support multi-statement execute)
+    // Split by semicolons and execute each non-empty statement individually
+    // (sqlx doesn't support multi-statement execute). Strip `--` comment lines
+    // so leading block/section comments don't hide the SQL statement that follows.
     for statement in migration_sql.split(';') {
-        let trimmed = statement.trim();
-        if trimmed.is_empty() || trimmed.starts_with("--") || trimmed.starts_with("PRAGMA") {
-            // Execute PRAGMAs separately
-            if trimmed.starts_with("PRAGMA") {
-                sqlx::query(trimmed)
-                    .execute(pool)
-                    .await
-                    .map_err(|e| format!("Migration PRAGMA failed: {} — SQL: {}", e, trimmed))?;
-            }
+        let trimmed = clean_sql_statement(statement);
+        if trimmed.is_empty() {
             continue;
         }
 
-        sqlx::query(trimmed)
+        sqlx::query(&trimmed)
             .execute(pool)
             .await
             .map_err(|e| format!("Migration failed: {} — SQL: {}", e, trimmed))?;
@@ -89,11 +92,41 @@ async fn run_migrations(pool: &SqlitePool) -> Result<(), String> {
         .await
         .map_err(|e| format!("Failed to record migration version: {}", e))?;
 
+    // Ensure quiz_scores exists for existing user databases upgraded from earlier schema
+    sqlx::query(
+        "CREATE TABLE IF NOT EXISTS quiz_scores (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL REFERENCES users(id),
+            source_type TEXT NOT NULL,
+            topic TEXT NOT NULL,
+            difficulty TEXT NOT NULL DEFAULT 'intermediate',
+            score INTEGER NOT NULL,
+            total INTEGER NOT NULL,
+            created_at TEXT NOT NULL
+        )"
+    )
+        .execute(pool)
+        .await
+        .map_err(|e| format!("Failed to ensure quiz_scores table: {}", e))?;
+
     Ok(())
 }
 
 /// Seed demo accounts and default config if the users table is empty.
 async fn run_seed(pool: &SqlitePool) -> Result<(), String> {
+    // Ensure demo accounts created by earlier versions also have their Student/Employee IDs backfilled
+    for account in seed::get_seed_accounts() {
+        sqlx::query("UPDATE users SET reg_no = ? WHERE id = ? AND (reg_no IS NULL OR reg_no = '')")
+            .bind(account.reg_no)
+            .bind(account.id)
+            .execute(pool)
+            .await
+            .map_err(|e| format!("Failed to backfill demo ID: {}", e))?;
+    }
+
+    // Ensure a valid 24-hour rotating employee registration key exists
+    crate::commands::auth_commands::get_or_rotate_employee_key(pool, false).await?;
+
     // Check if users table already has rows (idempotency guard)
     let count: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM users")
         .fetch_one(pool)
@@ -149,4 +182,80 @@ async fn run_seed(pool: &SqlitePool) -> Result<(), String> {
              seed::get_default_config().len());
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::auth::argon2_hash::verify_password;
+
+    #[tokio::test]
+    async fn test_init_db_creates_tables_and_seeds_demo_accounts() {
+        let temp_dir = std::env::temp_dir().join(format!(
+            "omniviz_db_test_{}",
+            uuid::Uuid::new_v4()
+        ));
+
+        let app_db = init_db(temp_dir.clone())
+            .await
+            .expect("init_db should create tables and seed demo accounts");
+
+        // Verify schema_version and all 7 tables exist
+        let tables: Vec<(String,)> = sqlx::query_as(
+            "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"
+        )
+            .fetch_all(&app_db.pool)
+            .await
+            .expect("query tables");
+
+        let table_names: Vec<&str> = tables.iter().map(|t| t.0.as_str()).collect();
+        for expected in [
+            "app_config",
+            "custom_algorithms",
+            "module_progress",
+            "quiz_sessions",
+            "schema_version",
+            "user_notes",
+            "users",
+        ] {
+            assert!(
+                table_names.contains(&expected),
+                "missing table {} in {:?}",
+                expected,
+                table_names
+            );
+        }
+
+        // Verify all 3 demo accounts exist and their passwords verify
+        for (email, password) in [
+            ("admin@omniviz.local", "admin123"),
+            ("faculty.demo@omniviz.local", "faculty123"),
+            ("student.demo@omniviz.local", "student123"),
+        ] {
+            let row: (String,) = sqlx::query_as("SELECT password_hash FROM users WHERE email = ?")
+                .bind(email)
+                .fetch_one(&app_db.pool)
+                .await
+                .unwrap_or_else(|e| panic!("demo user {} missing: {}", email, e));
+            assert!(
+                verify_password(password, &row.0),
+                "demo password verification failed for {}",
+                email
+            );
+        }
+
+        // Verify idempotency: running init_db again succeeds without duplicating users
+        drop(app_db);
+        let app_db_second = init_db(temp_dir.clone())
+            .await
+            .expect("second init_db call should be idempotent");
+        let count: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM users")
+            .fetch_one(&app_db_second.pool)
+            .await
+            .expect("count users");
+        assert_eq!(count.0, 3);
+
+        drop(app_db_second);
+        let _ = std::fs::remove_dir_all(&temp_dir);
+    }
 }

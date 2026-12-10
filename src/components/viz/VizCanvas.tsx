@@ -1,34 +1,31 @@
 /**
  * src/components/viz/VizCanvas.tsx
  * ────────────────────────────────
- * Main visualization container that dispatches VIZ_FRAME rendering to
- * the correct engine based on the frame's `engine` field.
- * Wraps all 4 engines in a responsive container, handles canvas resizing,
- * and provides a shared animation loop via requestAnimationFrame.
- * Also renders the caption overlay at the bottom of the canvas.
+ * Main visualization container dispatching VIZ_FRAME rendering and displaying
+ * a crisp semantic color legend (Compare | Swap | Track | Frontier | Sorted).
  */
 
 import { useRef, useState, useEffect } from 'react';
 import type { VizFrame, VizEngine } from '../../lib/vizFrameTypes';
+import { useSettingsStore } from '../../stores/settingsStore';
+import { getVizPalette } from '../../lib/vizTheme';
 import LinearEngine from './LinearEngine';
 import GraphTreeEngine from './GraphTreeEngine';
 import NLPEngine from './NLPEngine';
 import PlotNeuralEngine from './PlotNeuralEngine';
 
 interface VizCanvasProps {
-  /** Current frame to render */
   frame: VizFrame | null;
-  /** Override engine type (if null, uses frame.engine) */
   engineOverride?: VizEngine;
-  /** Minimum height for the canvas container */
   minHeight?: number;
 }
 
-export default function VizCanvas({ frame, engineOverride, minHeight = 320 }: VizCanvasProps) {
+export default function VizCanvas({ frame, engineOverride, minHeight = 270 }: VizCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [dimensions, setDimensions] = useState({ width: 600, height: minHeight });
+  const theme = useSettingsStore((s) => s.theme);
+  const palette = getVizPalette(theme);
+  const [dimensions, setDimensions] = useState({ width: 640, height: minHeight });
 
-  // Responsive resize observer
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -38,7 +35,7 @@ export default function VizCanvas({ frame, engineOverride, minHeight = 320 }: Vi
         const { width } = entry.contentRect;
         setDimensions({
           width: Math.max(300, width),
-          height: Math.max(minHeight, Math.min(500, width * 0.6)),
+          height: Math.max(minHeight, Math.min(360, width * 0.46)),
         });
       }
     });
@@ -70,16 +67,29 @@ export default function VizCanvas({ frame, engineOverride, minHeight = 320 }: Vi
     }
   };
 
+  const legend = [
+    { label: 'Compare', color: palette.compare },
+    { label: 'Swap', color: palette.swap },
+    { label: 'Track / Visit', color: palette.accent },
+    { label: 'Next in Queue', color: palette.frontier },
+    { label: 'Sorted / Path', color: palette.success },
+  ];
+
   return (
     <div className="viz-canvas-container" ref={containerRef}>
+      <div className="viz-legend">
+        {legend.map((item) => (
+          <span key={item.label} className="viz-legend-item">
+            <span className="viz-legend-dot" style={{ background: item.color }} />
+            <span>{item.label}</span>
+          </span>
+        ))}
+      </div>
+
       <div className="viz-canvas-inner">
         {renderEngine()}
-
-        {/* Caption overlay */}
         {frame?.caption && (
-          <div className="viz-caption">
-            {frame.caption}
-          </div>
+          <div className="viz-caption">{frame.caption}</div>
         )}
       </div>
 
@@ -89,23 +99,44 @@ export default function VizCanvas({ frame, engineOverride, minHeight = 320 }: Vi
           border-radius: var(--radius-md);
           overflow: hidden;
           border: 1px solid var(--border-primary);
-          background: #0f1117;
+          background: var(--bg-primary);
         }
-        .viz-canvas-inner {
-          position: relative;
+        .viz-legend {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 12px;
+          padding: 6px 12px;
+          background: var(--bg-secondary);
+          border-bottom: 1px solid var(--border-primary);
+          font-size: 0.72rem;
+          color: var(--text-secondary);
+          font-weight: 600;
         }
+        .viz-legend-item {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+        }
+        .viz-legend-dot {
+          width: 9px;
+          height: 9px;
+          border-radius: 50%;
+          display: inline-block;
+        }
+        .viz-canvas-inner { position: relative; }
         .viz-caption {
           position: absolute;
           bottom: 0;
           left: 0;
           right: 0;
-          padding: 8px 14px;
-          background: rgba(15, 17, 23, 0.85);
-          color: var(--text-secondary);
-          font-size: 0.82rem;
+          padding: 7px 12px;
+          background: var(--bg-secondary);
+          color: var(--text-primary);
+          font-size: 0.8rem;
           line-height: 1.4;
           border-top: 1px solid var(--border-primary);
-          backdrop-filter: blur(4px);
+          opacity: 0.96;
         }
       `}</style>
     </div>
